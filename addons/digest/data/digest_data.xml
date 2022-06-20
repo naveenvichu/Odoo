@@ -105,6 +105,11 @@
                 font-weight: bold;
                 color: #374151;
             }
+            .kpi_header_icon {
+                width: 2em;
+                height: 2em;
+                vertical-align: middle;
+            }
             .kpi_cell {
                 width: 33%;
                 text-align: center;
@@ -268,6 +273,7 @@
 
     <!-- DIGEST MAIN TEMPLATE -->
     <template id="digest_mail_main">
+<t t-set="style_badge_danger" t-value="'padding: 2px 8px; background-color: #DC3545; color: white; border-radius: 6px; font-size: 12px; font-weight: bold; font-family: Arial, sans-serif;'"/>
 <table cellspacing="0" cellpadding="0" style="width: 100%;background-color: #F9FAFB;" align="center">
     <tbody>
         <tr>
@@ -335,7 +341,14 @@
                                                     t-att-data-field="kpi_info['kpi_name']" cellspacing="0" cellpadding="10" style="width: 100%;margin-bottom: 5px;">
                                                 <tr class="kpi_header">
                                                     <td colspan="2" style="padding: 0px 0px 5px 0px;">
+                                                        <t t-if="kpi_info.get('kpi_icon')">
+                                                            <img class="kpi_header_icon"
+                                                                 t-att-src="kpi_info['kpi_icon']"
+                                                                 onError="this.onerror=null; this.remove();"
+                                                                 valign="middle" width="30" height="30"/>
+                                                        </t>
                                                         <span style="text-transform: uppercase;" t-out="kpi_info['kpi_fullname']"  />
+                                                        <span t-if="kpi_info.get('kpi_is_cross_company')" t-att-style="style_badge_danger">All Companies</span>
                                                     </td>
                                                     <td t-if="kpi_info['kpi_action']" align="right" style="padding: 0px 0px 5px 0px;">
                                                         <table>
