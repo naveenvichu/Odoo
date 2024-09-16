@@ -9,6 +9,32 @@ from odoo.fields import Domain
 class ProductProduct(models.Model):
     _inherit = 'product.product'
 
+    def _order_edi_create_or_update_ref(self, partner, product_ref):
+        """Set customer product reference on product to be able to use that reference for next
+        Order extraction to set proper product from that reference.
+
+        Note: self.ensure_one()
+
+        :param recordset partner: Customer for which we are storing product reference.
+        :param str product_ref: Product reference in customer database.
+        :return: None
+        """
+        self.ensure_one()
+
+        CustomerProductRef = self.env['customer.product.reference']
+        matching_partner_ref = CustomerProductRef._find_matching_ref(
+            partner, product_ref
+        )
+        if not matching_partner_ref:
+            CustomerProductRef.create({
+                'partner_id': partner.id,
+                'product_id': self.id,
+                'customer_product_reference': product_ref,
+            })
+        elif matching_partner_ref.product_id != self:
+            # Update to the latest product.
+            matching_partner_ref.product_id = self
+
     def _get_product_domain_search_order(self, **vals):
         """Override of `account` to include the variant identifiers in the search order.
 
