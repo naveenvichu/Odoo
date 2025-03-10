@@ -2753,11 +2753,11 @@ class TestStockValuation(TestStockValuationBase):
             [('name', '=', 'Scrap'), ('company_id', '=', self.env.company.id)], limit=1
         )
         scrap_location.valuation_account_id = self.inventory_adjustment_account
-        scrap_form = Form(self.env['stock.scrap'].with_context(default_picking_id=receipt.id))
+        scrap_form = Form.from_action(self.env, receipt.button_scrap())
         scrap_form.product_id = product
-        scrap_form.scrap_qty = 2
+        scrap_form.quantity = 2
         scrap = scrap_form.save()
-        scrap.action_validate()
+        scrap.action_scrap()
         self.assertRecordValues(
             receipt.move_ids,
             [
