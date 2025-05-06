@@ -709,3 +709,26 @@ export class UseForwardRefsToParent {
 export function useForwardRefsToParent(propName, getRefIdFn, ref) {
     new UseForwardRefsToParent(propName, getRefIdFn, ref);
 }
+
+export function usePartnerTime(getPartner, state, partnerPromise) {
+    let intervalId, timeoutId;
+    (async () => {
+        await partnerPromise;
+        const partner = getPartner();
+        if (partner?.currentLocalTime) {
+            const update = () => {
+                state.partnerDateTime = partner.currentLocalTime || "";
+            };
+            update();
+            const msUntilNextMinute = 60000 - (Date.now() % 60000);
+            timeoutId = setTimeout(() => {
+                update();
+                intervalId = setInterval(update, 60000);
+            }, msUntilNextMinute);
+        }
+    })();
+    onWillUnmount(() => {
+        clearInterval(intervalId);
+        clearTimeout(timeoutId);
+    });
+}

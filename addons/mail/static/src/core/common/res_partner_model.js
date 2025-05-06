@@ -2,6 +2,8 @@ import { Store } from "@mail/core/common/store_service";
 import { fields, Record } from "@mail/model/export";
 import { imageUrl } from "@web/core/utils/urls";
 import { debounce } from "@web/core/utils/timing";
+import { localization } from "@web/core/l10n/localization";
+import { formatDateTime } from "@web/core/l10n/dates";
 
 const { DateTime } = luxon;
 
@@ -126,6 +128,23 @@ export class ResPartner extends Record {
             (thread) =>
                 thread.channel?.channel_type === "chat" && thread.correspondent?.persona.eq(this)
         );
+    }
+
+    get currentLocalTime() {
+        const currentPartnerTz = this.store.self_user?.tz;
+        if (!this.tz || !currentPartnerTz || this.tz === currentPartnerTz) {
+            return null;
+        }
+        const now = DateTime.now();
+        const partnerNow = now.setZone(this.tz);
+        const userNow = now.setZone(currentPartnerTz);
+        const partnerTime = partnerNow.toFormat(localization.timeFormat.replace(":ss", ""));
+        const partnerDate = userNow.hasSame(partnerNow, "day")
+            ? ""
+            : formatDateTime(partnerNow, {
+                  format: localization.dateFormat,
+              });
+        return `${partnerDate} ${partnerTime} local time`;
     }
 
     updateImStatus(newStatus) {

@@ -4,9 +4,10 @@ import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_d
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 import { rpc } from "@web/core/network/rpc";
-import { Component } from "@odoo/owl";
+import { Component, useState } from "@odoo/owl";
 import { useOpenChat } from "@mail/core/web/open_chat_hook";
 import { ImStatus } from "@mail/core/common/im_status";
+import { usePartnerTime } from "@mail/utils/common/hooks";
 
 export class AvatarCardPopover extends Component {
     static template = "mail.AvatarCardPopover";
@@ -30,10 +31,12 @@ export class AvatarCardPopover extends Component {
         this.store = useService("mail.store");
         this.dialog = useService("dialog");
         this.openChat = useOpenChat(this.props.model);
-        this.store.fetchStoreData("avatar_card", {
+        this.state = useState({ partnerDateTime: "" });
+        const avatarCardData = this.store.fetchStoreData("avatar_card", {
             id: this.props.id,
             model: this.props.model,
         });
+        usePartnerTime(() => this.partner, this.state, avatarCardData);
     }
 
     get canOpenSettingMenu() {
