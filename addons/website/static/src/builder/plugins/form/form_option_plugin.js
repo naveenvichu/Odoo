@@ -124,10 +124,20 @@ export class FormOptionPlugin extends Plugin {
         },
         remove_disabled_reason_providers: ({ el, reasons }) => {
             if (el.classList.contains("s_website_form_model_required")) {
+                const models = this.modelsCache.get();
+                const modelName = el.closest("form")?.dataset.model_name;
+                const model = models?.find((model) => model.model === modelName);
+                const fieldName = getFieldName(el);
+                const actionSuffix = model
+                    ? _t(' for the action "%(actionName)s"', {
+                          actionName: model.website_form_label,
+                      })
+                    : "";
                 reasons.push(
-                    _t(
-                        "This field is mandatory for this action. You cannot remove it. Try hiding it with the 'Visibility' option instead and add it a default value."
-                    )
+                    _t('The field "%(fieldName)s" is mandatory%(actionSuffix)s.', {
+                        fieldName,
+                        actionSuffix,
+                    })
                 );
             }
             if (el.classList.contains("s_website_form_submit")) {
