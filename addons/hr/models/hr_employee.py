@@ -1819,7 +1819,13 @@ We can redirect you to the public employee list."""
         ])
 
     def get_avatar_card_data(self, fields):
-        return self.read(fields)
+        values = self.read(fields)
+        for val, record in zip(values, self):
+            if record.user_id:
+                val['show_im_status'] = record.active and record.user_id.active
+            else:
+                val['show_im_status'] = record.active
+        return values
     # ---------------------------------------------------------
     # Messaging
     # ---------------------------------------------------------
