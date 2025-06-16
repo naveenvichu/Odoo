@@ -11,7 +11,12 @@
                      role="alert"
                      attrs="{'invisible': [('code', '!=', 'ogone')]}">
                     This provider is deprecated.
-                    Consider disabling it and moving to <strong>Stripe</strong>.
+                    If it was previously set up, your data has been migrated to Worldline;
+                    If not, consider moving to
+                    <a type="object"
+                       name="action_open_worldline_provider">
+                        Worldline.
+                    </a>
                 </div>
             </xpath>
             <group name="provider_credentials" position="inside">
