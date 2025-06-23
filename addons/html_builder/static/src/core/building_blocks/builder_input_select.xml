@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="html_builder.BuilderInputSelect" t-inherit="html_builder.BuilderSelect">
+    <xpath expr="//button" position="replace">
+        <t t-if="props.type">
+            <t t-component="customComponent"
+                t-props="customProps"
+                t-on-click="onClick"
+                t-on-keydown="onInputKeydown"
+            />
+        </t>
+        <t t-else="">
+            <button class="o-hb-select-toggle o-hb-btn btn btn-secondary text-start o-dropdown-caret" t-ref="button" t-att-id="props.id">
+                <t t-slot="fixedButton"/>
+            </button>
+        </t>
+    </xpath>
+</t>
+
+</templates>
