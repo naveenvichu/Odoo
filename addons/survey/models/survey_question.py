@@ -112,7 +112,7 @@ class SurveyQuestion(models.Model):
         "Save as user email", compute='_compute_save_as_email', readonly=False, store=True, copy=True,
         help="If checked, this option will save the user's answer as its email address.")
     save_as_nickname = fields.Boolean(
-        "Save as user nickname", compute='_compute_save_as_nickname', readonly=False, store=True, copy=True,
+        "Save as nickname", compute='_compute_save_as_nickname', readonly=False, store=True, copy=True,
         help="If checked, this option will save the user's answer as its nickname.")
     # -- simple choice / multiple choice / matrix
     suggested_answer_ids = fields.One2many(
@@ -131,6 +131,12 @@ class SurveyQuestion(models.Model):
     scale_min_label = fields.Char("Scale Minimum Label", translate=True)
     scale_mid_label = fields.Char("Scale Middle Label", translate=True)
     scale_max_label = fields.Char("Scale Maximum Label", translate=True)
+    scale_min_label_placeholder = fields.Char(
+        compute='_compute_scale_label_placeholders',
+        string="Min Label Placeholder")
+    scale_max_label_placeholder = fields.Char(
+        compute='_compute_scale_label_placeholders',
+        string="Max Label Placeholder")
     # -- display & timing options
     is_time_limited = fields.Boolean("The question is limited in time",
         help="Currently only supported for live sessions.")
@@ -254,6 +260,13 @@ class SurveyQuestion(models.Model):
             if question.question_type in ('simple_choice', 'multiple_choice', 'matrix') \
                     or not question.question_placeholder:  # avoid CacheMiss errors
                 question.question_placeholder = False
+
+    @api.depends('scale_min', 'scale_max')
+    def _compute_scale_label_placeholders(self):
+        """Computes dynamic placeholder text for scale labels."""
+        for question in self:
+            question.scale_min_label_placeholder = _("Label for %s", question.scale_min)
+            question.scale_max_label_placeholder = _("Label for %s", question.scale_max)
 
     @api.depends('is_page')
     def _compute_background_image(self):
