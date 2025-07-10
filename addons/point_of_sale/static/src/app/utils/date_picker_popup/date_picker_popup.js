@@ -2,10 +2,14 @@
 
 import { AbstractAwaitablePopup } from "@point_of_sale/app/popup/abstract_awaitable_popup";
 import { _t } from "@web/core/l10n/translation";
-import { onMounted, useRef, useState } from "@odoo/owl";
+import { useState } from "@odoo/owl";
+import { localization } from "@web/core/l10n/localization";
+import { DateTimeInput } from "@web/core/datetime/datetime_input";
+import { serializeDate, today } from "@web/core/l10n/dates";
 
 export class DatePickerPopup extends AbstractAwaitablePopup {
     static template = "point_of_sale.DatePickerPopup";
+    static components = { DateTimeInput };
     static defaultProps = {
         confirmText: _t("Confirm"),
         cancelText: _t("Discard"),
@@ -15,13 +19,17 @@ export class DatePickerPopup extends AbstractAwaitablePopup {
     setup() {
         super.setup();
         this.state = useState({ shippingDate: this._today() });
-        this.inputRef = useRef("input");
-        onMounted(() => this.inputRef.el.focus());
     }
     getPayload() {
-        return this.state.shippingDate < this._today() ? this._today() : this.state.shippingDate;
+        return serializeDate(this.state.shippingDate);
+    }
+    onDateChanged(date) {
+        this.state.shippingDate = date;
+    }
+    getDateFormat() {
+        return localization.dateFormat;
     }
     _today() {
-        return new Date().toISOString().split("T")[0];
+        return today();
     }
 }

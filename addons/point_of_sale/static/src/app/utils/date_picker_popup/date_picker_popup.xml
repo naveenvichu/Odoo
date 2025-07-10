@@ -9,7 +9,12 @@
                     </h4>
                 </div>
                 <main class="modal-body">
-                    <input class="form-control form-control-lg w-75 mx-auto" type="date" t-model="state.shippingDate" t-ref="input" t-att-min="_today()"/>
+                    <DateTimeInput
+                        value="state.shippingDate"
+                        type="'date'"
+                        minDate="_today()"
+                        onChange.bind="onDateChanged"
+                    />
                 </main>
                 <div class="footer footer-flex modal-footer">
                     <div class="button confirm highlight btn btn-lg btn-primary" t-on-click="confirm">
