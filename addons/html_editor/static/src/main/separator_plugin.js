@@ -36,6 +36,7 @@ export class SeparatorPlugin extends Plugin {
             {
                 pattern: /^---$/,
                 commandId: "insertSeparator",
+                shorthandLiteral: "---",
             },
         ],
 
