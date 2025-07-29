@@ -46,7 +46,7 @@ $enable-deprecation-messages: false !default;
 $o-yiq-min-opacity-threshold: 0.3 !default;
 $o-color-extras-nesting-selector: '&' !default;
 
-@mixin o-bg-color($color, $text-color: null, $with-extras: true, $important: true, $yiq-min-opacity-threshold: $o-yiq-min-opacity-threshold, $background: $body-bg, $nesting-selector: $o-color-extras-nesting-selector) {
+@mixin o-bg-color($color, $text-color: null, $with-extras: true, $important: true, $yiq-min-opacity-threshold: $o-yiq-min-opacity-threshold, $background: $body-bg, $nesting-selector: $o-color-extras-nesting-selector, $inherit_bg_image: false) {
     @if ($color) {
         $-yiq-threshold-met: alpha($color) > $yiq-min-opacity-threshold;
 
@@ -57,6 +57,9 @@ $o-color-extras-nesting-selector: '&' !default;
         --bg-light: #{$color};
         --color-light: #{$-yiq-color};
 
+        @if $inherit_bg_image {
+            background-image: inherit;
+        }
         background-color: $color#{if($important, ' !important', '')};
         color: $-yiq-color; // not important so that text utilities still work
 
