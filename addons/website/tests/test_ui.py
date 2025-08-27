@@ -709,3 +709,14 @@ class TestUi(odoo.tests.HttpCase):
 
     def test_header_color_and_undo_redo_issues(self):
         self.start_tour("/", "undo_redo_header_oriented_issue", login="admin")
+
+    def test_custom_button_adapt(self):
+        default_website = self.env.ref('website.default_website')
+        self.env['ir.ui.view'].with_context(website_id=default_website.id).save_snippet(
+            name='Custom Button',
+            arch="""<a class="btn btn-primary o_default_snippet_text s_custom_snippet o_snippet_drop_in_only s_custom_button" href="#" data-bs-original-title="" title="">Button</a>""",
+            thumbnail_url='/website/static/src/img/snippets_thumbs/s_button.svg',
+            snippet_key='s_custom_button',
+            template_key='website.snippets'
+        )
+        self.start_tour('/', 'custom_button_adapt', login='admin')
