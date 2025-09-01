@@ -1602,8 +1602,8 @@ class TestPacking(TestPackingCommon):
         self.assertEqual(picking.move_ids[0].product_uom_qty, 8)
         backorder = self.env['stock.picking'].search([('backorder_id', '=', picking.id)])
         self.assertEqual(len(backorder.move_ids), 2)
-        self.assertEqual(backorder.move_ids[0].product_uom_qty, 2)
-        self.assertEqual(backorder.move_ids[1].product_uom_qty, 10)
+        self.assertEqual(backorder.move_ids[0].product_uom_qty, 10)
+        self.assertEqual(backorder.move_ids[1].product_uom_qty, 2)
 
     def test_put_in_pack_partial_different_destinations(self):
         """ Test putting some of the move lines of a pikcing with different destinations in a package """
