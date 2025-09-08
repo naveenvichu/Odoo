@@ -1,6 +1,6 @@
 import { AccountProductCatalogSearchModel } from "@account/components/product_catalog/search/search_model";
 import { useSubEnv } from "@odoo/owl";
-import { getSuggestToggleState } from "../utils";
+import { getSuggestToggleState, getMonthlyDemandRange, toServerDatetime } from "../utils";
 
 export class PurchaseStockProductCatalogSearchModel extends AccountProductCatalogSearchModel {
     setup() {
@@ -120,11 +120,14 @@ export class PurchaseStockProductCatalogSearchModel extends AccountProductCatalo
      * @returns {Object} base context if suggest is OFF or base + suggest context
      */
     _editSuggestContext() {
+        const [start, limit] = getMonthlyDemandRange(this.suggest.basedOn);
         const suggestContext = {
             suggest_domain: this.domain,
             suggest_based_on: this.suggest.basedOn,
             suggest_days: this.suggest.numberOfDays,
             suggest_percent: this.suggest.percentFactor,
+            monthly_demand_start: toServerDatetime(start),
+            monthly_demand_limit: toServerDatetime(limit),
         };
         if (!this.suggest.suggestToggle.isOn) {
             for (const k of new Set([...Object.keys(suggestContext)])) {
