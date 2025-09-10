@@ -6,6 +6,7 @@ import { getTemplate } from "@web/core/templates";
 import { UrlAutoComplete } from "@website/components/autocomplete_with_pages/url_autocomplete";
 import * as urlUtils from "@html_editor/utils/url";
 import { patch } from "@web/core/utils/patch";
+import { rpc } from "@web/core/network/rpc";
 
 /**
  * Allows to load anchors from a page.
@@ -85,6 +86,45 @@ function autocompleteWithPages(input, options = {}, env = undefined) {
         owlApp.destroy();
         container.remove();
     };
+}
+
+async function loadOptionsSource(term, bodyContainer, onSelect) {
+    const makeItem = (item) => ({
+        cssClass: "ui-autocomplete-item",
+        label: item.label,
+        onSelect: () => onSelect(item.value),
+        data: { icon: item.icon || false, isCategory: false },
+    });
+
+    if (term[0] === "#") {
+        const anchors = await loadAnchors(term, bodyContainer);
+        return anchors.map((anchor) => makeItem({ label: anchor, value: anchor }), this);
+    } else if (term.startsWith("http") || term.length === 0) {
+        // avoid useless call to /website/get_suggested_links
+        return [];
+    }
+
+    const res = await rpc("/website/get_suggested_links", {
+        needle: term,
+        limit: 15,
+    });
+    const choices = [];
+    for (const page of res.matching_pages) {
+        choices.push(makeItem(page));
+    }
+    for (const other of res.others) {
+        if (other.values.length) {
+            choices.push({
+                cssClass: "ui-autocomplete-category",
+                label: other.title,
+                data: { icon: false, isCategory: true },
+            });
+            for (const page of other.values) {
+                choices.push(makeItem(page));
+            }
+        }
+    }
+    return choices;
 }
 
 /**
@@ -584,4 +624,5 @@ export default {
     cloneContentEls: cloneContentEls,
     checkAndNotifySEO: checkAndNotifySEO,
     slugify: slugify,
+    loadOptionsSource: loadOptionsSource,
 };
