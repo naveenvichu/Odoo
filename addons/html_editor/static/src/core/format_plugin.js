@@ -180,7 +180,7 @@ export class FormatPlugin extends Plugin {
     hasSelectionFormat(format, targetedNodes = this.dependencies.selection.getTargetedNodes()) {
         const targetedTextNodes = targetedNodes.filter(
             (node) =>
-                node?.matches("[t-field], [t-out], [t-esc]") ||
+                node.matches?.("[t-field], [t-out], [t-esc]") ||
                 (isTextNode(node) && (isVisibleTextNode(node) || isZWS(node)))
         );
         const isFormatted = formatsSpecs[format].isFormatted;
