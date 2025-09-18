@@ -284,9 +284,10 @@ export class AnimateOptionPlugin extends Plugin {
         const selection = this.dependencies.selection.getSelectionData().editableSelection;
         const ancestor = closestElement(selection.commonAncestorContainer, ".o_animated_text");
         if (ancestor) {
-            const selectionText = selection.textContent().replace(/\s+/g, " ").trim();
-            const ancestorText = ancestor.innerText.replace(/\s+/g, " ").trim();
-            if (selection.isCollapsed || selectionText === ancestorText) {
+            if (
+                selection.isCollapsed ||
+                this.dependencies.selection.areNodeContentsFullySelected(ancestor)
+            ) {
                 return ancestor;
             }
         }
