@@ -246,6 +246,11 @@ class SaleOrder(models.Model):
         string="Invoice Status",
         compute='_compute_invoice_status',
         store=True)
+    is_manually_closed = fields.Boolean(
+        string="Manually Closed",
+        help="If enabled, the order is considered fully invoiced regardless of lines.",
+        copy=False,
+    )
 
     sale_warning_text = fields.Text(
         "Sale Warning",
@@ -612,7 +617,7 @@ class SaleOrder(models.Model):
             ('move_id', operator, value),
         ])]
 
-    @api.depends('state', 'order_line.invoice_status')
+    @api.depends('state', 'order_line.invoice_status', 'is_manually_closed')
     def _compute_invoice_status(self):
         """
         Compute the invoice status of a SO. Possible statuses:
@@ -634,7 +639,13 @@ class SaleOrder(models.Model):
                 ['order_id', 'invoice_status']
             )
         ]
-        for order in confirmed_orders:
+
+        manually_closed_orders = self.filtered(
+            lambda o: o.is_manually_closed and o.state == 'sale'
+        )
+        manually_closed_orders.invoice_status = 'invoiced'
+        orders_to_compute = confirmed_orders - manually_closed_orders
+        for order in orders_to_compute:
             line_invoice_status = [d[1] for d in line_invoice_status_all if d[0] == order.id]
             if order.state != 'sale':
                 order.invoice_status = 'no'
@@ -1187,6 +1198,37 @@ class SaleOrder(models.Model):
             return _("Some order lines are missing a product, you need to correct them before going further.")
 
         return False
+
+    def action_close_invoicing(self):
+        """Mark sales orders as manually closed for invoicing."""
+        invalid_state_orders = self.filtered(lambda o: o.state != 'sale')
+        if invalid_state_orders:
+            state_name = dict(invalid_state_orders[0]._fields['state'].selection).get(invalid_state_orders[0].state)
+            raise UserError(
+                _("Cannot close invoicing for %(orders)s.\nReason: Order(s) must be in 'Sales Order' status, not '%(status)s'.",
+                  orders=', '.join(invalid_state_orders.mapped('name')),
+                  status=state_name)
+            )
+
+        already_invoiced_orders = self.filtered(
+            lambda o: o.invoice_status == 'invoiced' and not o.is_manually_closed
+        )
+        if already_invoiced_orders:
+            raise UserError(
+                _("Cannot close invoicing for %(orders)s.\nReason: Order(s) already fully invoiced.",
+                  orders=', '.join(already_invoiced_orders.mapped('name')))
+            )
+        self.write({'is_manually_closed': True})
+        for order in self:
+            order.message_post(body=_("Invoicing closed."))
+        return True
+
+    def action_reopen_order(self):
+        """Reopen manually closed sales orders."""
+        self.write({'is_manually_closed': False})
+        for order in self:
+            order.message_post(body=_("Invoicing reopened."))
+        return True
 
     def _prepare_confirmation_values(self):
         """ Prepare the sales order confirmation values.
