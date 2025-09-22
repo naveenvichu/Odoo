@@ -1,7 +1,7 @@
 import { registry } from "@web/core/registry";
 import * as tourUtils from "@website_sale_wishlist/../tests/tours/tour_utils";
 
-registry.category("web_tour.tours").add('website_sale_wishlist.wishlist_updates', {
+registry.category("web_tour.tours").add('shop_wishlist', {
     url: '/shop?search=Customizable Desk',
     steps: () => [
         ...tourUtils.addToWishlistFromShopPage(),
