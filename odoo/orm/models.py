@@ -2059,10 +2059,10 @@ class BaseModel(metaclass=MetaModel):
                 raise ValueError(f"Granularity specification isn't correct: {granularity!r}")
 
             if granularity in READ_GROUP_NUMBER_GRANULARITY:
-                sql_expr = field.property_to_sql(sql_expr, granularity, self, alias, query)
+                sql_expr = field.property_to_sql(sql_expr, granularity, TableSQL(alias, self, query))
             elif field.type == 'datetime':
                 # set the timezone only
-                sql_expr = field.property_to_sql(sql_expr, 'tz', self, alias, query)
+                sql_expr = field.property_to_sql(sql_expr, 'tz', TableSQL(alias, self, query))
 
             if granularity == 'week':
                 # first_week_day: 0=Monday, 1=Tuesday, ...

@@ -456,10 +456,10 @@ class Many2one(_Relational):
                 ids1 = tuple(unique((ids0 or ()) + valid_records._ids))
                 invf._update_cache(corecord, ids1)
 
-    def to_sql(self, model: BaseModel, alias: str, query: Query | None) -> SQL:
-        sql_field = super().to_sql(model, alias, query)
+    def to_sql(self, table: TableSQL) -> SQL:
+        sql_field = super().to_sql(table)
         if self.company_dependent:
-            comodel = model.env[self.comodel_name]
+            comodel = table._model.env[self.comodel_name]
             sql_field = SQL(
                 '''(SELECT %(cotable_alias)s.id
                     FROM %(cotable)s AS %(cotable_alias)s
@@ -470,10 +470,10 @@ class Many2one(_Relational):
             )
         return sql_field
 
-    def property_to_sql(self, field_sql: SQL, property_name: str, model: BaseModel, alias: str, query: Query) -> SQL:
+    def property_to_sql(self, field_sql: SQL, property_name: str, table: TableSQL) -> SQL:
         # accessing a property on a many2one traverses the model
         # we can do this because it keeps the cardinality of the query the same
-        cotable = self.join(model, alias, query)
+        cotable = self.join(table._model, table._alias, table._query)
         return cotable[property_name]
 
     def condition_to_sql(self, field_expr: str, operator: str, value, table: TableSQL) -> SQL:
