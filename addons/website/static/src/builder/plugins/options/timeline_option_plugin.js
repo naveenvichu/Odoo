@@ -52,6 +52,8 @@ class TimelineOptionPlugin extends Plugin {
                 reasons.push(_t("You can't remove the last item."));
             }
         },
+        on_will_remove_handlers: this.onWillRemove.bind(this),
+        on_removed_handlers: this.onRemoved.bind(this),
         builder_options: [
             withSequence(TIMELINE, TimelineOption),
             withSequence(DOT_LINES_COLOR, DotLinesColorOption),
@@ -87,6 +89,20 @@ class TimelineOptionPlugin extends Plugin {
                 ?.classList.add("s_timeline_row_container");
             timelineEl.dataset.vxml = "001";
         });
+    }
+
+    onWillRemove(toRemoveEl) {
+        if (isTimelineCard(toRemoveEl)) {
+            const parentRowEl = toRemoveEl.closest(".s_timeline_row");
+            if (parentRowEl && parentRowEl.querySelectorAll(".s_timeline_card").length === 1) {
+                this.removableRow = parentRowEl;
+            }
+        }
+    }
+
+    onRemoved() {
+        this.removableRow?.remove();
+        delete this.removableRow;
     }
 
     getActiveOverlayButtons(target) {
