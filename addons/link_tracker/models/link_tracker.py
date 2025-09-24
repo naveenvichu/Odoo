@@ -260,6 +260,15 @@ class LinkTracker(models.Model):
     def _convert_links_text(self, body, vals, blacklist=None):
         raise NotImplementedError('Moved on mail.render.mixin')
 
+    def action_download_qrcode(self):
+        self.ensure_one()
+
+        return {
+            "type": "ir.actions.act_url",
+            "url": "/link_tracker/qrcode/%s" % (self.id,),
+            "target": "self",
+        }
+
     def action_view_statistics(self):
         action = self.env['ir.actions.act_window']._for_xml_id('link_tracker.link_tracker_click_action_statistics')
         action['domain'] = [('link_id', '=', self.id)]

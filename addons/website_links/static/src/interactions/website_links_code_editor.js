@@ -12,6 +12,9 @@ class WebsiteLinksCodeEditor extends Interaction {
             "t-on-click.prevent": this.onCopyToClipboardClick,
             "t-att-class": () => ({ "d-none": this.editing }),
         },
+        ".download-qr-code": {
+            "t-att-class": () => ({ "d-none": this.editing }),
+        },
         ".o_website_links_edit_code": {
             "t-on-click": this.onEditCodeClick,
             "t-att-class": () => ({ "d-none": this.editing }),

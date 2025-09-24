@@ -149,6 +149,7 @@ class WebsiteLinks extends Interaction {
             this.el.querySelector("#generated_tracked_link").classList.remove("d-none");
             this.el.querySelector("#btn_shorten_url").classList.add("d-none");
             this.el.querySelector(".copy-to-clipboard").dataset.clipboardText = link.short_url;
+            this.el.querySelector(".download-qr-code").href = `/link_tracker/qrcode/${link.id}`;
             this.el.querySelector("#short-url-host").textContent = link.short_url_host;
             this.el.querySelector("#o_website_links_code").textContent = link.code;
 
