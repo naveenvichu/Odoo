@@ -29,7 +29,7 @@ class ReportMrpReport_Bom_Structure(models.AbstractModel):
             if seller:
                 res['subcontracting'] = self._get_subcontracting_line(bom, seller, level + 1, res['quantity'])
                 if not self.env.context.get('minimized', False):
-                    res['bom_cost'] += res['subcontracting']['bom_cost']
+                    res['bom_unit_cost'] += res['subcontracting']['bom_cost']
         return res
 
     def _get_bom_array_lines(self, data, level, unfolded_ids, unfolded, parent_unfolded=True):
