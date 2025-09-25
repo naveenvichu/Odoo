@@ -1,33 +1,35 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
+import inspect
+import io
+import logging
+import socket
+import time
+import zipfile
 from enum import Enum
 from functools import cache, wraps
 from importlib import util
 from ipaddress import ip_address
-import inspect
-import io
-import logging
 from pathlib import Path
-import requests
-import socket
-from urllib.parse import parse_qs
-import urllib3.util
 from threading import Thread
-import time
-import zipfile
+from urllib.parse import parse_qs
+
+import requests
+import urllib3.util
 from werkzeug.exceptions import Locked
 
-from odoo import http, service
+from odoo import http, server
+from odoo.tools.func import reset_cached_properties
+from odoo.tools.misc import file_path
+
 from odoo.addons.iot_drivers.tools import system
 from odoo.addons.iot_drivers.tools.system import (
     IOT_IDENTIFIER,
-    IS_RPI,
-    IS_WINDOWS,
     IOT_RPI_CHAR,
     IOT_WINDOWS_CHAR,
+    IS_RPI,
+    IS_WINDOWS,
 )
-from odoo.tools.func import reset_cached_properties
-from odoo.tools.misc import file_path
 
 _logger = logging.getLogger(__name__)
 
@@ -50,7 +52,7 @@ class IoTRestart(Thread):
 
     def run(self):
         time.sleep(self.delay)
-        service.server.restart()
+        server.restart()
 
 
 def toggleable(function):
