@@ -203,7 +203,7 @@ import odoo.addons
 from .exceptions import UserError, AccessError, AccessDenied
 from .modules import module as module_manager
 from .modules.registry import Registry
-from .service import security, model as service_model
+from .service import model as service_model
 from .service.server import thread_local
 from .tools import (config, consteq, file_path, get_lang, json_default,
                     parse_version, profiler, unique, exception_to_unicode)
@@ -1142,6 +1142,74 @@ class Session(collections.abc.MutableMapping):
     def _delete_old_sessions(self):
         root.session_store.delete_old_sessions(self)
 
+    def _update_session_token(self, env: odoo.api.Environment):
+        """
+        Compute the session token of the current user (determined using
+        ``session['uid']``) and save it in the session.
+
+        :param env: An environment to access ``res.users``.
+        """
+        user = env['res.users'].browse(self['uid'])
+        self['session_token'] = user._compute_session_token(self.sid)
+
+    def _check(
+        self,
+        *,
+        request: 'Request | None' = None,
+        env: odoo.api.Environment | None = None,
+    ):
+        """
+        Verify that the session is not expired, and that the token saved
+        in the session matches the session token computed for the user.
+
+        The session token changes when some sensitive informations about
+        the user changed: active, login, password, ...
+
+        On success, it logs the request in the ``res.device.log`` and
+        returns.
+
+        On failure, it logs the session out (but keep the database) and
+        raises a :class:`SessionExpiredException` with an appropriate
+        message. See also :meth:`logout`.
+
+        :param request: optional, the request used to log the device.
+        :param env: required, an environment to access ``res.users``. It
+            uses the environment attached to ``request`` by default.
+        :raises SessionExpiredException: when the session is expired.
+        """
+        if not request and not env:
+            e = "_check() missing 1 required keywork-only argument: 'request', or 'env'"
+            raise TypeError(e)
+        if request and env and request.env is not env:
+            e = "_check() arguments 'request' and 'env' are mutually exclusive"
+            raise TypeError(e)
+        if not env:
+            env = request.env
+        self._delete_old_sessions()
+        # Make sure we don't use a deleted session that can be saved again
+        if self.get('deletion_time', float('+inf')) <= time.time():
+            self.logout(keep_db=True)
+            e = "session is too old"
+            raise SessionExpiredException(e)
+        user = env['res.users'].browse(self['uid'])
+        expected = user._compute_session_token(self.sid)
+        if expected:
+            if consteq(expected, self['session_token']):
+                if request:
+                    env['res.device.log']._update_device(request)
+                return
+            # If the session token is not valid, we check if the legacy
+            # version works and convert the session token to the new one
+            legacy_expected = user._legacy_session_token_hash_compute(self.sid)
+            if legacy_expected and consteq(legacy_expected, self['session_token']):
+                self['session_token'] = expected
+                if request:
+                    env['res.device.log']._update_device(request)
+                return
+        self.logout(keep_db=True)
+        e = "session token mismatch; likely because the user credentials changed"
+        raise SessionExpiredException(e)
+
 
 # =========================================================
 # Session Store
@@ -1285,7 +1353,7 @@ class SessionStore:
             self.delete(session)
             session.sid = self.generate_key()
         if session.uid and env:
-            session.session_token = security.compute_session_token(session, env)
+            session._update_session_token(env)
         session.should_rotate = False
         session['create_time'] = time.time()
         self.save(session)
