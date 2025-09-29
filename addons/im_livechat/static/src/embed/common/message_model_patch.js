@@ -9,11 +9,15 @@ const messagePatch = {
         this.disableChatbotAnswers = false;
     },
 
+    get hiddenNotificationTypes() {
+        return ["channel-joined", "channel-left"];
+    },
+
     get notificationHidden() {
         if (this.thread.channel?.channel_type !== "livechat" || !this.notificationType) {
             return super.notificationHidden;
         }
-        return ["channel-joined", "channel-left"].includes(this.notificationType);
+        return this.hiddenNotificationTypes.includes(this.notificationType);
     },
 };
 patch(Message.prototype, messagePatch);

@@ -36,5 +36,8 @@
         'im_livechat.embed_assets_unit_tests_setup': [
             ('remove', 'crm_livechat/static/src/core/web/**/*'),
         ],
+        'im_livechat.assets_embed_core': [
+            'crm_livechat/static/src/embed/common/**/*',
+        ],
     },
 }
