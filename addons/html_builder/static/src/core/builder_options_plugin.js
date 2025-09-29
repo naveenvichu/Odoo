@@ -214,6 +214,7 @@ export class BuilderOptionsPlugin extends Plugin {
      * @returns {Boolean}
      */
     checkElement(el, option) {
+        option.editableOnly ??= true;
         option.exclude ??= "";
         if (!this.getResource("element_with_option_predicates").some((p) => p({ el, option }))) {
             return false;

@@ -36,7 +36,7 @@ declare module "plugins" {
     import { ImageCropShared } from "@html_editor/main/media/image_crop_plugin";
     import { delete_image_overrides, image_name_predicates, ImageShared } from "@html_editor/main/media/image_plugin";
     import { ImagePostProcessShared, process_image_post_handlers, process_image_warmup_handlers } from "@html_editor/main/media/image_post_process_plugin";
-    import { closest_savable_providers, ImageSaveShared } from "@html_editor/main/media/image_save_plugin";
+    import { closest_savable_providers, ImageSaveShared, on_image_saved_handlers } from "@html_editor/main/media/image_save_plugin";
     import { after_save_media_dialog_handlers, media_dialog_extra_tabs, MediaShared, on_added_media_handlers, on_media_dialog_saved_handlers, on_replaced_media_handlers } from "@html_editor/main/media/media_plugin";
     import { move_node_blacklist_selectors, move_node_whitelist_selectors } from "@html_editor/main/movenode_plugin";
     import { layout_geometry_change_handlers } from "@html_editor/main/position_plugin";
@@ -146,6 +146,7 @@ declare module "plugins" {
         mount_component_handlers: mount_component_handlers;
         normalize_handlers: normalize_handlers;
         on_added_media_handlers: on_added_media_handlers;
+        on_image_saved_handlers: on_image_saved_handlers;
         on_media_dialog_saved_handlers: on_media_dialog_saved_handlers;
         on_replaced_media_handlers: on_replaced_media_handlers;
         post_mount_component_handlers: post_mount_component_handlers;
