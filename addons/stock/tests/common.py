@@ -48,6 +48,12 @@ class TestStockCommon(ProductVariantsCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        cls.company = cls.env['res.company'].create({
+            'name': 'Stock Tests Company',
+        })
+        # Some models use env.company in various methods, so we make sure they will find the stock company
+        cls.env = cls.env(context=dict(cls.env.context, allowed_company_ids=[cls.company.id]))
+        cls.env.ref('base.user_admin').company_ids |= cls.company
 
         # Product environment related data
         cls.uom_dunit = cls.env['uom.uom'].create({
@@ -159,6 +165,7 @@ class TestStockCommon(ProductVariantsCommon):
             email='p.p@example.com',
             notification_type='inbox',
             groups='stock.group_stock_user',
+            company_id=cls.company.id,
         )
         cls.user_stock_manager = mail_new_test_user(
             cls.env,
@@ -167,6 +174,7 @@ class TestStockCommon(ProductVariantsCommon):
             email='j.j@example.com',
             notification_type='inbox',
             groups='stock.group_stock_manager',
+            company_id=cls.company.id,
         )
 
         # Partner

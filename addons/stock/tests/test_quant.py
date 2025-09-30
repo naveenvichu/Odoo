@@ -25,6 +25,7 @@ class TestStockQuant(TestStockCommon):
             email='demo_user@example.com',
             notification_type='inbox',
             groups='base.group_user',
+            company_id=cls.company.id,
         )
 
         cls.product_lot = cls.env['product.product'].create({

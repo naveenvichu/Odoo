@@ -31,9 +31,8 @@ class TestReplenishWizard(PurchaseTestCommon):
         })
 
         # Additional Values required by the replenish wizard
-        cls.uom_unit = cls.env.ref('uom.product_uom_unit')
         cls.uom_pack_6 = cls.env.ref('uom.product_uom_pack_6')
-        cls.wh = cls.env['stock.warehouse'].search([('company_id', '=', cls.env.user.id)], limit=1)
+        cls.wh = cls.warehouse_1
 
     def test_replenish_buy_1(self):
         """ Set a quantity to replenish via the "Buy" route and check if
@@ -51,8 +50,8 @@ class TestReplenishWizard(PurchaseTestCommon):
             'quantity': self.product_uom_qty,
             'warehouse_id': self.wh.id,
         })
-        genrated_picking = replenish_wizard.launch_replenishment()
-        links = genrated_picking.get("params", {}).get("links")
+        generated_picking = replenish_wizard.launch_replenishment()
+        links = generated_picking.get("params", {}).get("links")
         url = links and links[0].get("url", "") or ""
         purchase_order_id, model_name = self.url_extract_rec_id_and_model(url)
 
@@ -103,8 +102,8 @@ class TestReplenishWizard(PurchaseTestCommon):
             'quantity': 10,
             'warehouse_id': self.wh.id,
         })
-        genrated_picking = replenish_wizard.launch_replenishment()
-        links = genrated_picking.get("params", {}).get("links")
+        generated_picking = replenish_wizard.launch_replenishment()
+        links = generated_picking.get("params", {}).get("links")
         url = links and links[0].get("url", "") or ""
         purchase_order_id, model_name = self.url_extract_rec_id_and_model(url)
 
@@ -161,8 +160,8 @@ class TestReplenishWizard(PurchaseTestCommon):
             'quantity': 10,
             'warehouse_id': self.wh.id,
         })
-        genrated_picking = replenish_wizard.launch_replenishment()
-        links = genrated_picking.get("params", {}).get("links")
+        generated_picking = replenish_wizard.launch_replenishment()
+        links = generated_picking.get("params", {}).get("links")
         url = links and links[0].get("url", "") or ""
         purchase_order_id, model_name = self.url_extract_rec_id_and_model(url)
 
@@ -209,8 +208,8 @@ class TestReplenishWizard(PurchaseTestCommon):
             'quantity': 10,
             'warehouse_id': self.wh.id,
         })
-        genrated_picking = replenish_wizard.launch_replenishment()
-        links = genrated_picking.get("params", {}).get("links")
+        generated_picking = replenish_wizard.launch_replenishment()
+        links = generated_picking.get("params", {}).get("links")
         url = links and links[0].get("url", "") or ""
         purchase_order_id, model_name = self.url_extract_rec_id_and_model(url)
 
@@ -261,8 +260,8 @@ class TestReplenishWizard(PurchaseTestCommon):
             'quantity': 10,
             'warehouse_id': self.wh.id,
         })
-        genrated_picking = replenish_wizard.launch_replenishment()
-        links = genrated_picking.get("params", {}).get("links")
+        generated_picking = replenish_wizard.launch_replenishment()
+        links = generated_picking.get("params", {}).get("links")
         url = links and links[0].get("url", "") or ""
         purchase_order_id, model_name = self.url_extract_rec_id_and_model(url)
 
@@ -446,7 +445,7 @@ class TestReplenishWizard(PurchaseTestCommon):
         self.assertEqual(last_po_id.order_line.price_unit, 0)
 
     def test_correct_supplier(self):
-        self.env['stock.warehouse'].search([], limit=1).reception_steps = 'two_steps'
+        self.wh.reception_steps = 'two_steps'
         product = self.env['product.product'].create({
             'name': 'Product',
             'route_ids': [Command.set([self.route_buy.id])],

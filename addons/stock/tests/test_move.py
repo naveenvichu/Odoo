@@ -4487,13 +4487,13 @@ class TestStockMove(TestStockCommon):
         internal_transfer.button_validate()
         self.assertEqual(internal_transfer.state, 'done')
 
-    def test_validate_picking_wihtout_picked_reservations(self):
+    def test_validate_picking_without_picked_reservations(self):
         """
         Check that validating a picking where every picked move is unreserved
         raises a user error for validating an an empty transfer
         """
         picking = self.env['stock.picking'].create({
-            'picking_type_id': self.ref('stock.picking_type_out'),
+            'picking_type_id': self.picking_type_out.id,
             'location_id': self.stock_location.id,
             'location_dest_id': self.customer_location.id,
             'move_type': 'one',
