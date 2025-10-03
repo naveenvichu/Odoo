@@ -31,6 +31,7 @@ declare module "plugins" {
     import { SwitchableViewsShared } from "@website/builder/plugins/switchable_views_plugin";
     import { ThemeTabShared } from "@website/builder/plugins/theme/theme_tab_plugin";
     import { mark_translatable_nodes } from "@website/builder/plugins/translation_plugin";
+    import { invisible_items, VisibilityShared } from "@website/builder/plugins/visibility_plugin";
     import { WebsiteSaveShared } from "@website/builder/plugins/website_save_plugin";
     import { WebsiteSessionShared } from "@website/builder/plugins/website_session_plugin";
 
@@ -58,6 +59,7 @@ declare module "plugins" {
         socialMediaOptionPlugin: SocialMediaOptionShared;
         switchableViews: SwitchableViewsShared;
         themeTab: ThemeTabShared;
+        visibility: VisibilityShared;
         websiteBackgroundVideoPlugin: WebsiteBackgroundVideoShared;
         websiteFont: WebsiteFontShared;
         websiteFormOption: FormOptionShared;
@@ -90,6 +92,7 @@ declare module "plugins" {
         footer_templates_providers: footer_templates_providers;
 
         // Data
+        invisible_items: invisible_items;
         searchbar_option_display_items: searchbar_option_display_items;
         searchbar_option_order_by_items: searchbar_option_order_by_items;
         visibility_selector_parameters: visibility_selector_parameters;
