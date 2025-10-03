@@ -361,7 +361,7 @@ export class Checkout extends Interaction {
         const amountUntaxed = targetEl.querySelector(
             'tr[name="o_order_total_untaxed"] .monetary_field'
         );
-        const amountTax = targetEl.querySelector('tr[name="o_order_total_taxes"] .monetary_field');
+        const amountTaxes = targetEl.querySelectorAll('tr[name="o_order_total_taxes"] .monetary_field');
         const amountTotal = targetEl.parentElement.querySelectorAll(
             'tr[name="o_order_total"] .monetary_field, #amount_total_summary.monetary_field'
         );
@@ -374,7 +374,11 @@ export class Checkout extends Interaction {
 
         amountDelivery.innerHTML = result.amount_delivery;
         amountUntaxed.innerHTML = result.amount_untaxed;
-        amountTax.innerHTML = result.amount_tax;
+        result.amount_tax.forEach((taxLine, index) => {
+            if (amountTaxes[index]) {
+                amountTaxes[index].innerHTML = taxLine.tax_amount;
+            }
+        });
         amountTotal.forEach(total => total.innerHTML = result.amount_total);
     }
 
