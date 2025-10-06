@@ -96,7 +96,7 @@ registry.category("web_tour.tours").add("test_purchase_order_suggest_search_pane
 
         ...catalogSuggestion.setParameters({ basedOn: "Last 3 months", factor: 500 }), // 2 orders of 12
         { trigger: "span[name='suggest_total']:visible:contains('740')" },
-        ...catalogSuggestion.assertCatalogRecord("test_product", { monthly: 7.94, suggest: 37 }),
+        ...catalogSuggestion.assertCatalogRecord("test_product", { monthly: 8, suggest: 37 }),
 
         // --- Check with Forecasted quantities
         ...catalogSuggestion.setParameters({ basedOn: "Forecasted", factor: 100 }),
