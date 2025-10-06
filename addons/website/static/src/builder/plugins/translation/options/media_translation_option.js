@@ -5,3 +5,9 @@ export class TranslateImageOption extends BaseOptionComponent {
     static selector = "img.o_editable_attribute";
     static isTranslationOption = true;
 }
+
+export class TranslateVideoOption extends BaseOptionComponent {
+    static template = "website.VideoTranslationOption";
+    static selector = ".media_iframe_video.o_editable_attribute";
+    static isTranslationOption = true;
+}
