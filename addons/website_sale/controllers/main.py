@@ -1982,13 +1982,11 @@ class WebsiteSale(payment_portal.PaymentPortal):
             return request.redirect('/shop')
 
         # use search to check read access on each record/ids
-        products = request.env['product.product'].search([('id', 'in', product_ids)])
-        return request.render(
-            'website_sale.product_compare',
-            {
-                'products': products.with_context(display_default_code=False),
-            }
-        )
+        return request.render('website_sale.product_compare', {
+            'products': request.env['product.product'].search(
+                [('id', 'in', product_ids)],
+            ).with_context(display_default_code=False),
+        })
 
     @route('/shop/compare/get_product_data', type='jsonrpc', auth='public', website=True)
     def get_product_data(self, product_ids):

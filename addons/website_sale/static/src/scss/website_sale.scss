@@ -927,7 +927,7 @@
     .table-striped tbody tr td:nth-of-type(odd) {
         --table-accent-bg: rgba(0, 0, 0, 0);
     }
-    *:not(#product_attributes_simple) > .table-sm tbody td {
+    .table-sm tbody td {
         padding-top: map-get($spacers, 2);
         padding-bottom: map-get($spacers, 2);
     }
@@ -958,6 +958,30 @@
 
     .o_address_card {
         cursor: pointer;
+    }
+
+    .td-wish-btn {
+        width: 140px;
+    }
+
+    div.css_not_available .o_add_wishlist_dyn {
+        display: none;
+    }
+
+    .o_add_wishlist_dyn {
+        &.disabled i::before {
+            content: "\f004";
+        }
+
+        &.btn-lg {
+            aspect-ratio: 1/1;
+            height: calc(#{$btn-padding-y-lg} * 2 + #{$btn-font-size-lg} * #{$btn-line-height} + #{$btn-border-width} * 2);
+        }
+    }
+
+    .o_add_compare_dyn.btn-lg {
+        aspect-ratio: 1/1;
+        height: calc(#{$btn-padding-y-lg} * 2 + #{$btn-font-size-lg} * #{$btn-line-height} + #{$btn-border-width} * 2);
     }
 }
 
@@ -1990,6 +2014,11 @@ $-product-radius-map: (
     .css_quantity > a {
         --btn-padding-x: 0.6rem;
     }
+    .oe_website_sale {
+        .td-wish-btn {
+            width: 100px;
+        }
+    }
 }
 
 body.modal-open:has(.js_sale.o_wsale_product_page) {
@@ -2044,4 +2073,372 @@ body.modal-open:has(.js_sale.o_wsale_product_page) {
         @include o-position-absolute($top: map-get($spacers, 2), $right: var(--o-wsale-ribbon-badge-offset-x, map-get($spacers, 2)));
     }
 
+}
+
+#o_comparelist_table {
+    &.o_wsale_products_opt_layout_catalog,
+    &.o_wsale_products_opt_layout_list {
+        --o-wsale-products-grid-gap: var(--o-wsale-wishlist-grid-gap, 16px);
+        --o-wsale-products-grid-gap-y: calc(var(--o-wsale-wishlist-grid-gap, 16px) * var(--o-wsale-products-grid-gap-y-multiplier, 1.25));
+        --gap: var(--o-wsale-products-grid-gap-y) var(--o-wsale-wishlist-grid-gap, 16px);
+    }
+
+    &.o_wsale_products_opt_layout_catalog.o_wsale_products_opt_design_grid,
+    &.o_wsale_products_opt_layout_list.o_wsale_products_opt_design_grid {
+        --gap: 0px;
+        --o-wsale-card-padding: calc(var(--o-wsale-products-grid-gap-y, 0px) * 0.5) calc(var(--o-wsale-wishlist-grid-gap, 0px) * 0.5);
+    }
+
+    // List layouts
+    &.o_wsale_products_opt_layout_list {
+        .o_wishlist_item {
+            grid-column: auto/span 12;
+        }
+
+        &.o_wsale_products_opt_design_thumbs {
+            --o-wsale-card-padding: 0 0 var(--o-wsale-wishlist-grid-gap, 16px);
+        }
+    }
+
+    // Card layouts
+    &.o_wsale_products_opt_layout_catalog {
+        --o-wsale-card-info-position: none;
+        --o-wsale-card-btns-flex-direction: row;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+
+        .o_wishlist_item {
+            position: relative;
+            grid-column: auto/span 6;
+
+            @include media-breakpoint-up(md) {
+                grid-column: auto/span 4;
+            }
+
+            @include media-breakpoint-up(lg) {
+                grid-column: auto/span 3;
+            }
+
+            @include media-breakpoint-up(xxl) {
+                grid-column: auto/span 2;
+            }
+            .o_wish_rm {
+                @include o-wsale-card-btn-design-subtle($body-bg, $body-color);
+            }
+        }
+
+        &[data-wishlist-mobile-columns="1"] {
+            grid-template-columns: 1fr;
+        }
+
+        &[data-wishlist-mobile-columns="2"] {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        @include media-breakpoint-up(lg) {
+            @for $i from 2 through 6 {
+                &[data-wishlist-grid-columns="#{$i}"] {
+                    grid-template-columns: repeat(#{$i}, minmax(0, 1fr));
+                }
+            }
+        }
+
+        &[data-wishlist-grid-columns] .o_wishlist_item {
+            grid-column: auto/span 1 !important;
+        }
+    }
+
+    &.o_wsale_products_opt_actions_inline .o_wsale_product_btn:where(:has(.o_add_to_compare)) {
+        @container (max-width: 180px) {
+            @include hide-submit-button-label;
+        }
+    }
+}
+
+.o_wish_rm {
+    --btn-padding-x: #{map-get($spacers, 2)};
+    --btn-padding-y: var(--btn-padding-x);
+
+    --o-wsale-wishlist-card-offset-top: calc(var(--o-wsale-card-offset-top) + var(--btn-padding-x));
+    --o-wsale-wishlist-card-offset-x: calc(var(--o-wsale-card-offset-x) + var(--btn-padding-x));
+
+    --o-wsale-wishlist-btn-offset-top-default: calc(var(--o-wsale-card-border-radius, 0px) * 0.1 + var(--btn-padding-y));
+    --o-wsale-wishlist-btn-offset-end-default: calc(var(--o-wsale-card-border-radius, 0px) * 0.2 + var(--btn-padding-x));
+
+    @include o-position-absolute(
+        $top: var(--o-wsale-wishlist-card-offset-top, var(--o-wsale-wishlist-btn-offset-top-default)),
+        $right: var(--o-wsale-wishlist-card-offset-x, var(--o-wsale-wishlist-btn-offset-end-default))
+    );
+
+    aspect-ratio: 1;
+
+    :where(.o_wsale_products_opt_design_showcase) & {
+        --o-wsale-wishlist-card-offset-x: 3%;
+        --o-wsale-wishlist-card-offset-top: 2.5%;
+
+        @include media-breakpoint-up(lg) {
+            @include o-wsale-card-btn-lg();
+            --btn-padding-x: var(--btn-padding-y);
+            --o-wsale-wishlist-card-offset-x: 5%;
+        }
+    }
+}
+
+// List view styles
+:where(#o_comparelist_table.o_wsale_products_opt_layout_list) {
+    // List view except cards and showcase
+    &:where(:not(.o_wsale_products_opt_design_cards, .o_wsale_products_opt_design_showcase)) {
+        .o_wish_rm {
+            --o-wsale-wishlist-card-offset-x: 0;
+            --o-wsale-wishlist-btn-offset-top-default: .5rem;
+            --o-wsale-wishlist-btn-offset-end-default: 0;
+
+            --btn-padding-x: .7rem;
+
+            @include media-breakpoint-up(md) {
+                position: static;
+                align-self: center;
+            }
+
+            order: map-get($order-array, "last");
+        }
+    }
+
+    .o_wsale_product_information_text {
+        @include media-breakpoint-down(md) {
+            --o-wsale-card-info-text-margin-right: calc((var(--btn-padding-x) * 2) + #{$btn-font-size * .5});
+        }
+    }
+}
+
+.wishlist-section {
+    &:where(:has(.o_wsale_products_opt_design_grid)) {
+        .o_wsale_products_opt_design_grid {
+            border-left: $border-width solid $border-color;
+        }
+        .o_wishlist_products_header {
+            padding: 0 $container-padding-x * 0.5;
+            border: $border-width solid $border-color;
+            border-top: 0;
+        }
+    }
+
+    &:where(:has(.o_wsale_products_opt_design_grid.o_wsale_products_opt_layout_list)) {
+        &[style*="--o-wsale-products-grid-gap: 0px"] .oe_product_image_link,
+        &[style*="--o-wsale-products-grid-gap:0px"] .oe_product_image_link {
+            @include media-breakpoint-down(lg) {
+                height: 100%;
+                transform: translateX(-50%);
+                margin-left: 50%;
+            }
+        }
+
+        .oe_product_cart {
+            --o-wsale-card-flex-align-items: stretch;
+            --o-wsale-card-info-padding: #{map-get($spacers, 2) ($container-padding-x * 0.5) map-get($spacers, 2) map-get($spacers, 2)};
+            --o-wsale-card-info-marign: 0;
+            --o-wsale-card-sub-wrap: nowrap;
+            --o-wsale-card-sub-align-items: start;
+            --o-wsale-card-info-flex-align-items: auto;
+            --o-wsale-card-padding: 0;
+
+            @include media-breakpoint-up(md) {
+                --o-wsale-card-thumb-size: calc(126px * var(--o-wsale-card-thumb-aspect-ratio, 1));
+                --o-wsale-card-info-padding: 0 #{$container-padding-x * 0.5};
+                --o-wsale-card-sub-align-items: center;
+
+                .oe_product_image_link {
+                    height: 100%;
+                }
+
+                .o_wsale_product_information_text {
+                    display: flex;
+                    flex-direction: column;
+                    justify-content: center;
+                    padding-right: inherit;
+                }
+
+                .o_wsale_product_sub {
+                    position: relative;
+                }
+
+                .o_wish_price {
+                    > span, > del {
+                        text-align: center;
+                    }
+                }
+
+                .o_wish_price, .o_wsale_product_btn {
+                    --_line-gap: #{map-get($spacers, 3)};
+
+                    padding-left: var(--_line-gap);
+
+                    &:before {
+                        @include o-position-absolute(0, auto, 0);
+                        transform: translateX(calc(var(--_line-gap) * -1));
+                        border-left: $border-width solid $border-color;
+                        content: "";
+                    }
+                }
+            }
+        }
+
+        .o_wish_rm {
+            @include media-breakpoint-down(md) {
+                margin-right: $container-padding-x * 0.5;
+            }
+        }
+    }
+
+    // Grid view only
+    :where(.o_wsale_products_opt_design_grid.o_wsale_products_opt_layout_list) .o_wsale_product_btn {
+        @include media-breakpoint-between(md, lg) {
+            @include hide-submit-button-label;
+
+            .btn {
+                --btn-padding-x: 0 !important;
+            }
+        }
+    }
+}
+
+:where(main:has(.oe_website_sale.container-fluid)) {
+    .o_wsale_comparison_bottom_bar > .container {
+        max-width: unset;
+    }
+
+    ul {
+        @media screen and (min-width: 1920px) {
+            max-width: 75%;
+        }
+    }
+}
+
+.o_wsale_comparison_page {
+    --o-website-sale-comparison-table-column-padding-x: #{map-get($spacers, 2)};
+
+    > .overflow-x-auto {
+        margin: 0 calc(var(--o-website-sale-comparison-table-column-padding-x) * -1);
+
+        @include media-breakpoint-down(lg) {
+            margin: 0 calc(var(--gutter-x, 30px) / -2);
+        }
+    }
+
+    .o_wsale_compare_table_column {
+        --o-website-sale-comparison-table-column-width: #{map-get($container-max-widths, 'sm') * .5};
+
+        @include media-breakpoint-up(xl) {
+            --o-website-sale-comparison-table-column-width: 25%;
+        }
+
+        width: var(--o-website-sale-comparison-table-column-width);
+        padding: 0 var(--o-website-sale-comparison-table-column-padding-x);
+    }
+
+    #o_comparelist_table {
+        @include media-breakpoint-down(xl) {
+            min-width: max-content;
+        }
+
+        @include media-breakpoint-down(lg) {
+            padding: 0 calc(var(--o-website-sale-comparison-table-column-padding-x));
+        }
+    }
+
+
+    // Mini sticky comparison overview
+    .o_wsale_comparison_mini_sticky {
+        transform: translateY(-100%);
+        transition: transform .4s ease-in-out;
+        box-shadow: 0px 3px 3px rgba($black, .1);
+        z-index: $zindex-fixed - 1;
+
+        &.show {
+            transform: translateY(0);
+        }
+
+        .o_mini_product_img_container {
+            width: 2.5rem;
+        }
+
+        .o_wsale_comparison_scroll_container {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+            margin: 0 calc(var(--o-website-sale-comparison-table-column-padding-x) * -1);
+
+            &::-webkit-scrollbar {
+                display: none;
+            }
+        }
+
+        &::after {
+            @include o-position-absolute(-50vh, 0, 0, 0);
+            content: "";
+            background-color: inherit;
+            height: 50vh;
+            width: 100%;
+        }
+    }
+}
+
+// Specifications
+#product_full_spec {
+    border-top: 1px solid map-get($grays, '400');
+
+    .o_add_compare_dyn {
+        @include font-size(1.1rem);
+    }
+}
+
+.o_wsale_comparison_bottom_bar {
+    z-index: var(--o-wsale-comparison-bottom-bar-z-index, 3);
+
+    &:where(:has(.collapsing, .collapse.show)) {
+        --o-wsale-comparison-bottom-bar-z-index: 4;
+    }
+
+    box-shadow: 0px -12px 32px rgba($black, .175);
+
+    .btn[data-bs-toggle="collapse"] {
+        .oi-chevron-up {
+            transition: transform 0.2s ease-in-out;
+        }
+        &[aria-expanded="true"] .oi-chevron-up {
+            transform: rotate(180deg);
+        }
+    }
+
+    .o_wsale_comparison_offcanvas_image {
+        width: 5rem;
+    }
+
+    a[title="Compare products"] .badge {
+        --badge-color: var(--btn-hover-bg);
+        --badge-bg: var(--btn-color);
+    }
+
+    div[name="product_comparison_bottom_bar_row"]:where(:has(button[aria-label="Remove product from comparison"]:hover)) {
+        background: $light;
+    }
+
+    .o_wsale_comparison_bottom_bar_image {
+        width: 2.5rem;
+        height: fit-content;
+        aspect-ratio: var(--wsale-product-thumb-aspect-ratio, 1/1);
+        object-fit: cover;
+        object-position: center;
+    }
+}
+
+// Style the <main> element when comparison bar is present
+:where(main:has(.o_wsale_comparison_bottom_bar)) {
+    --o-wsale-comparison-bottom-bar-height: 80px;
+
+    position: relative;
+    padding-bottom: var(--o-wsale-comparison-bottom-bar-height);
+
+    // Offset floating bar when comparison bar is visible
+    #o_wsale_floating_bar {
+        bottom: calc(var(--_container-gap) + var(--o-wsale-comparison-bottom-bar-height)) !important;
+    }
 }

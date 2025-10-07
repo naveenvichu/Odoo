@@ -1,7 +1,7 @@
 import { Component, onWillStart, useState, useSubEnv } from '@odoo/owl';
 import { rpc } from '@web/core/network/rpc';
 import { useBus } from '@web/core/utils/hooks';
-import comparisonUtils from '@website_sale/js/website_sale_comparison_utils';
+import wSaleUtils from '@website_sale/js/website_sale_utils';
 import { ProductRow } from '../product_row/product_row';
 
 export class ProductComparisonBottomBar extends Component {
@@ -14,7 +14,7 @@ export class ProductComparisonBottomBar extends Component {
     setup() {
         super.setup();
         this.state = useState({ products: new Map() });
-        useBus(this.props.bus, comparisonUtils.COMPARISON_EVENT, (_) => this._loadProducts());
+        useBus(this.props.bus, wSaleUtils.COMPARISON_EVENT, (_) => this._loadProducts());
         useSubEnv({bus: this.props.bus});
         onWillStart(this._loadProducts);
     }
@@ -25,7 +25,7 @@ export class ProductComparisonBottomBar extends Component {
      * This method also removes any products that are no longer available from the comparison.
      */
     async _loadProducts() {
-        const productIds = comparisonUtils.getComparisonProductIds();
+        const productIds = wSaleUtils.getComparisonProductIds();
         if (!productIds.length) {
             this.state.products.clear();
             return;
@@ -62,6 +62,6 @@ export class ProductComparisonBottomBar extends Component {
      * Clear all products from comparison.
      */
     clearAllProducts() {
-        comparisonUtils.clearComparisonProducts(this.env.bus);
+        wSaleUtils.clearComparisonProducts(this.env.bus);
     }
 }

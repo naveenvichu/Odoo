@@ -4,11 +4,10 @@ import { registry } from '@web/core/registry';
 import { _t } from '@web/core/l10n/translation';
 import { rpc } from '@web/core/network/rpc';
 import { redirect } from '@web/core/utils/urls';
-import wSaleUtils from '@website_sale/js/website_sale_utils';
-import comparisonUtils from '@website_sale/js/website_sale_comparison_utils';
 import {
     ProductComparisonBottomBar
 } from '@website_sale/js/product_comparison_bottom_bar/product_comparison_bottom_bar';
+import wSaleUtils from '@website_sale/js/website_sale_utils';
 
 export class ProductComparison extends Interaction {
     static selector = '.js_sale:not(.o_wsale_comparison_page)';
@@ -52,12 +51,12 @@ export class ProductComparison extends Interaction {
             }));
         }
         if (!productId || this._checkProductAlreadyInComparison(productId)) {
-            comparisonUtils.updateDisabled(el, true);
+            wSaleUtils.updateDisabled(el, true);
             return;
         }
 
-        comparisonUtils.addComparisonProduct(productId, this.bus);
-        comparisonUtils.updateDisabled(el, true);
+        wSaleUtils.addComparisonProduct(productId, this.bus);
+        wSaleUtils.updateDisabled(el, true);
     }
 
     /**
@@ -70,10 +69,10 @@ export class ProductComparison extends Interaction {
         const productId = input.value;
         const button = input.closest('.js_product')?.querySelector('[data-action="o_comparelist"]');
         if (button) {
-            const isDisabled = comparisonUtils.getComparisonProductIds().includes(
+            const isDisabled = wSaleUtils.getComparisonProductIds().includes(
                 parseInt(productId)
             );
-            comparisonUtils.updateDisabled(button, isDisabled);
+            wSaleUtils.updateDisabled(button, isDisabled);
             button.dataset.productProductId = productId;
         }
     }
@@ -85,9 +84,9 @@ export class ProductComparison extends Interaction {
      */
     removeProduct(ev) {
         const productId = parseInt(ev.currentTarget.dataset.productProductId);
-        comparisonUtils.removeComparisonProduct(productId, this.bus);
+        wSaleUtils.removeComparisonProduct(productId, this.bus);
 
-        const productIds = comparisonUtils.getComparisonProductIds();
+        const productIds = wSaleUtils.getComparisonProductIds();
         const comparisonUrl = `/shop/compare?products=${encodeURIComponent(productIds.join(','))}`;
         redirect(productIds.length ? comparisonUrl : '/shop');
     }
@@ -102,13 +101,11 @@ export class ProductComparison extends Interaction {
 
         const el = ev.currentTarget;
         const productId = parseInt(el.dataset.productId);
-        if (!productId || this._checkProductAlreadyInComparison(productId)) {
-            comparisonUtils.updateDisabled(el, true);
-            return;
-        }
-
-        comparisonUtils.addComparisonProduct(productId, this.bus);
-        comparisonUtils.updateDisabled(el, true);
+        if (
+            productId
+            && !this._checkProductAlreadyInComparison(productId)
+        ) wSaleUtils.addComparisonProduct(productId, this.bus);
+        wSaleUtils.updateDisabled(el, true);
     }
 
     //--------------------------------------------------------------------------
@@ -125,8 +122,8 @@ export class ProductComparison extends Interaction {
      */
     _checkMaxComparisonProducts() {
         if (
-            comparisonUtils.getComparisonProductIds().length
-            >= comparisonUtils.MAX_COMPARISON_PRODUCTS
+            wSaleUtils.getComparisonProductIds().length
+            >= wSaleUtils.MAX_COMPARISON_PRODUCTS
         ) {
             this.services.notification.add(
                 _t("You can compare up to 4 products at a time."),
@@ -148,7 +145,7 @@ export class ProductComparison extends Interaction {
      * @return {boolean} Whether the product is already in the comparison.
      */
     _checkProductAlreadyInComparison(productId) {
-        if (comparisonUtils.getComparisonProductIds().includes(productId)) {
+        if (wSaleUtils.getComparisonProductIds().includes(productId)) {
             this.services.notification.add(
                 _t("This product has already been added to the comparison."),
                 { type: 'warning', sticky: false },

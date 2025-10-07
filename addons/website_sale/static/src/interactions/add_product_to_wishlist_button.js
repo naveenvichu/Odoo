@@ -2,7 +2,6 @@ import { rpc } from '@web/core/network/rpc';
 import { registry } from '@web/core/registry';
 import { Interaction } from '@web/public/interaction';
 import wSaleUtils from '@website_sale/js/website_sale_utils';
-import wishlistUtils from '@website_sale/js/website_sale_wishlist_utils';
 
 export class AddProductToWishlistButton extends Interaction {
     static selector = '.o_add_wishlist, .o_add_wishlist_dyn';
@@ -25,18 +24,12 @@ export class AddProductToWishlistButton extends Interaction {
                 product_template_attribute_value_ids: wSaleUtils.getSelectedAttributeValues(form),
             }));
         }
-        if (!productId || wishlistUtils.getWishlistProductIds().includes(productId)) return;
+        if (!productId || wSaleUtils.getWishlistProductIds().includes(productId)) return;
 
         await this.waitFor(rpc('/shop/wishlist/add', { product_id: productId }));
-        wishlistUtils.addWishlistProduct(productId);
-        wishlistUtils.updateWishlistNavBar();
-        wishlistUtils.updateDisabled(el, true);
-        await wSaleUtils.animateClone(
-            $(document.querySelector('.o_wsale_my_wish')),
-            $(document.querySelector('#product_detail_main') ?? el.closest('.o_cart_product') ?? form),
-            25,
-            40,
-        );
+        wSaleUtils.addWishlistProduct(productId);
+        wSaleUtils.updateWishlistNavBar();
+        wSaleUtils.updateDisabled(el, true);
         if (el.classList.contains('o_add_wishlist')) {
             const iconEl = el.querySelector('.fa');
             if (iconEl) {
