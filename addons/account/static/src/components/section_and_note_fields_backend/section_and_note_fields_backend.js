@@ -1,4 +1,4 @@
-import { Component, useEffect } from "@odoo/owl";
+import { Component, useEffect, useSubEnv } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { x2ManyCommands } from "@web/core/orm_service";
 import { registry } from "@web/core/registry";
@@ -49,7 +49,7 @@ function getRecordsUntilSection(list, record, asc, subSection) {
     }
 
     const sectionRecords = [];
-    let index = list.records.indexOf(record);
+    let index = list.records.findIndex(listRecord => listRecord.id === record.id);
     if (asc) {
         sectionRecords.push(list.records[index]);
         index++;
@@ -99,6 +99,10 @@ export class SectionAndNoteListRenderer extends ListRenderer {
             (editedRecord) => this.focusToName(editedRecord),
             () => [this.editedRecord]
         );
+
+        useSubEnv({
+            shouldCollapse: this.shouldCollapse.bind(this),
+        });
     }
 
     get disabledMoveDownItemTooltip() {
@@ -177,11 +181,18 @@ export class SectionAndNoteListRenderer extends ListRenderer {
             this.props.list.records.indexOf(record) +
             getSectionRecords(this.props.list, record, !addSubSection).length -
             1;
-        const context = {};
+        const context = this.getInsertLineContext(record, addSubSection);
         if (addSubSection) {
             context["default_display_type"] = DISPLAY_TYPES.SUBSECTION;
         }
         await this.props.list.addNewRecordAtIndex(index, { context });
+    }
+
+    /**
+     * Hook for other modules to conditionally specify defaults for new lines
+     */
+    getInsertLineContext(_record, _addSubSection) {
+        return {};
     }
 
     canUseFormatter(column, record) {
