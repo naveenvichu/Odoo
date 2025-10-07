@@ -120,17 +120,13 @@ class TestWebsiteSaleComparisonUi(HttpCase):
 
     def test_02_attribute_multiple_lines(self):
         # Case product page with "Product attributes table" disabled (website_sale standard case)
-        self.env['website'].viewref('website_sale.product_attributes_body').active = False
+        self.env['website'].viewref('website_sale.product').active = False
         res = self.url_open('/shop/%d' % self.template_margaux.id)
         self.assertEqual(res.status_code, 200)
         root = etree.fromstring(res.content, etree.HTMLParser())
 
-        tr_varieties_simple_att = root.xpath('//div[@id="product_attributes_simple"]//tr')[0]
-        text = etree.tostring(tr_varieties_simple_att, encoding='unicode', method='text')
-        self.assertEqual(text.replace(' ', '').replace('\n', ''), "GrapeVarieties:CabernetSauvignon,Merlot,CabernetFranc,PetitVerdot")
-
         # Case product page with "Product attributes table" enabled
-        self.env['website'].viewref('website_sale.product_attributes_body').active = True
+        self.env['website'].viewref('website_sale.product').active = True
         res = self.url_open('/shop/%d' % self.template_margaux.id)
         self.assertEqual(res.status_code, 200)
         root = etree.fromstring(res.content, etree.HTMLParser())

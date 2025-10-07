@@ -289,7 +289,7 @@ class Website(models.Model):
 
     wishlist_gap = fields.Char(
         string="Wishlist Grid Gap",
-        default="16px",
+        default='16px',
         help="Gap between products on the wishlist page"
     )
 

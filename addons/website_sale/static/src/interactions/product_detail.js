@@ -1,6 +1,6 @@
 import { Interaction } from '@web/public/interaction';
 import { registry } from '@web/core/registry';
-import wishlistUtils from '@website_sale/js/website_sale_wishlist_utils';
+import wSaleUtils from '@website_sale/js/website_sale_utils';
 
 export class ProductDetail extends Interaction {
     static selector = '#product_detail';
@@ -18,8 +18,8 @@ export class ProductDetail extends Interaction {
         const productId = input.value;
         const button = input.closest('.js_product')?.querySelector('[data-action="o_wishlist"]');
         if (button) {
-            const isDisabled = wishlistUtils.getWishlistProductIds().includes(parseInt(productId));
-            wishlistUtils.updateDisabled(button, isDisabled);
+            const isDisabled = wSaleUtils.getWishlistProductIds().includes(parseInt(productId));
+            wSaleUtils.updateDisabled(button, isDisabled);
             button.dataset.productProductId = productId;
         }
     }

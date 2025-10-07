@@ -1,6 +1,6 @@
 import { Component } from '@odoo/owl';
 import { formatCurrency } from '@web/core/currency';
-import comparisonUtils from '@website_sale/js/website_sale_comparison_utils';
+import wSaleUtils from '@website_sale/js/website_sale_utils';
 
 export class ProductRow extends Component {
     static template = 'website_sale.ProductRow';
@@ -19,8 +19,8 @@ export class ProductRow extends Component {
      * Remove the product from the comparison.
      */
     removeProduct() {
-        comparisonUtils.removeComparisonProduct(this.props.id, this.env.bus);
-        comparisonUtils.enableDisabledProducts([this.props.id], false);
+        wSaleUtils.removeComparisonProduct(this.props.id, this.env.bus);
+        wSaleUtils.enableDisabledProducts([this.props.id], false);
     }
 
     /**

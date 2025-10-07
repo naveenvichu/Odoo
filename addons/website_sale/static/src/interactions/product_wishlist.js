@@ -2,13 +2,13 @@ import { rpc } from '@web/core/network/rpc';
 import { registry } from '@web/core/registry';
 import { redirect } from '@web/core/utils/urls';
 import { Interaction } from '@web/public/interaction';
-import wishlistUtils from '@website_sale/js/website_sale_wishlist_utils';
+import wSaleUtils from '@website_sale/js/website_sale_utils';
 
 export class ProductWishlist extends Interaction {
     static selector = '.wishlist-section';
     dynamicContent = {
         '.o_wish_rm': { 't-on-click': this.removeProduct },
-        '.o_wish_add': { 't-on-click': this.addToCart },
+        ".o_wish_add": { "t-on-click": this.locked(this.addToCart, true) },
     };
 
     /**
@@ -63,12 +63,12 @@ export class ProductWishlist extends Interaction {
         await this.waitFor(rpc(`/shop/wishlist/remove/${wish}`));
         article.style.display = 'none';
 
-        wishlistUtils.removeWishlistProduct(productId);
-        wishlistUtils.updateWishlistView();
-        if (!wishlistUtils.getWishlistProductIds().length && emptyRedirectUrl) {
+        wSaleUtils.removeWishlistProduct(productId);
+        wSaleUtils.updateWishlistView();
+        if (!wSaleUtils.getWishlistProductIds().length && emptyRedirectUrl) {
             redirect(emptyRedirectUrl);
         }
-        wishlistUtils.updateWishlistNavBar();
+        wSaleUtils.updateWishlistNavBar();
     }
 }
 
