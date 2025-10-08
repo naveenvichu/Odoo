@@ -25,7 +25,7 @@ export class PurchaseStockProductCatalogKanbanController extends ProductCatalogK
         });
     }
 
-    // Reloads catalog with suggestions
+    /** Reloads catalog with suggestion using searchModel (SM) */
     async _kanbanReload() {
         this.env.searchModel.searchPanelInfo.shouldReload = true; // Changing suggestion might change categories available
         this.env.searchModel._notify(); // Reload through searchModel with ctx (without double reload)
