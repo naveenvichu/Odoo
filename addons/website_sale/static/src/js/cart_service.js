@@ -236,6 +236,7 @@ export class CartService {
     /**
      * Opens the combo configurator dialog.
      *
+     * @async
      * @private
      * @param {Number} productTemplateId - The product template id, as a `product.template` id.
      * @param {Number} productId - The product's id, as a `product.product` id.
@@ -294,6 +295,7 @@ export class CartService {
     /**
      * Opens the product configurator dialog.
      *
+     * @async
      * @private
      * @param {Number} productTemplateId - The product template id, as a `product.template` id.
      * @param {Number} quantity - The quantity to add to the cart.
@@ -522,9 +524,9 @@ export class CartService {
                 ...options,
             });
         }
-        if (props.warning) {
+        if (props.warningMessage) {
             this.cartNotificationService.add('', {
-                warning: props.warning,
+                warning_message: props.warning_message,
                 ...options,
             });
         }
