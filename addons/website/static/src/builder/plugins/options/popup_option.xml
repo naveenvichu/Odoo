@@ -30,14 +30,14 @@
     <BuilderRow label.translate="Close Button Color">
         <BuilderColorPicker styleAction="'color'" applyTo="'.s_popup_close'" enabledTabs="['solid', 'custom']"/>
     </BuilderRow>
-    <BuilderRow label.translate="Display">
+    <BuilderRow label.translate="Display" t-if="!isAgeVerificationOption">
         <BuilderSelect dataAttributeAction="'display'" preview="false">
             <BuilderSelectItem dataAttributeActionValue="'afterDelay'" id="'show_delay'" title.translate="Automatically opens the pop-up if the user stays on a page longer than the specified time.">Delay</BuilderSelectItem>
             <BuilderSelectItem dataAttributeActionValue="'mouseExit'" title.translate="Pop-up appears when a user is about to leave the website.">On Exit</BuilderSelectItem>
             <BuilderSelectItem dataAttributeActionValue="'onClick'" id="'onclick_opt'" action="'copyAnchor'" title.translate="Use the generated link to open the pop-up.">On Click (via link)</BuilderSelectItem>
         </BuilderSelect>
     </BuilderRow>
-    <BuilderRow level="1" label.translate="Delay">
+    <BuilderRow level="1" label.translate="Delay" t-if="!isAgeVerificationOption">
         <BuilderNumberInput t-if="isActiveItem('show_delay')"
                 action="'setPopupDelay'" unit="'s'" saveUnit="''"/>
     </BuilderRow>
@@ -61,5 +61,29 @@
     <t t-call="website.base_popup_options">
         <t t-set="isCookiesOption" t-value="true"/>
     </t>
+</t>
+
+<t t-name="website.ageVerificationOption">
+    <t t-call="website.PopupOption">
+        <t t-set="isAgeVerificationOption" t-value="true"/>
+    </t>
+    <BuilderRow label.translate="Confirmation">
+        <BuilderSelect action="'setAgeConfirmationTemplate'">
+            <BuilderSelectItem actionValue="'yes_or_no'" title.translate="Confirms the age by just pressing yes or no buttons">Yes or No</BuilderSelectItem>
+            <BuilderSelectItem id="'birth_year_verification'" actionValue="'birth_year'" title.translate="Confirms the age by selecting birth year from the dropdown">Birth Year</BuilderSelectItem>
+            <BuilderSelectItem id="'birth_date_verification'" actionValue="'birth_date'" title.translate="Confirms the age by selecting birth date from the dropdown">Birth Date</BuilderSelectItem>
+        </BuilderSelect>
+        <BuilderButton id="'error_message_opt'"
+            title.translate="Add predefined error message"
+            className="'fa ' + (isActiveItem('error_message_opt') ? 'fa-eye' : 'fa-eye-slash')"
+            preview="false"
+            action="'setCustomErrorMessage'"/>
+    </BuilderRow>
+    <BuilderRow t-if="isActiveItem('birth_year_verification') || isActiveItem('birth_date_verification')" label.translate="Minimum Age" level="1">
+        <BuilderNumberInput dataAttributeAction="'minAge'" default="18" unit.translate="years" saveUnit="''" min="1"/>
+    </BuilderRow>
+    <BuilderRow  t-if="isActiveItem('error_message_opt')" label.translate="Error Message" level="1">
+        <BuilderTextInput placeholder.translate="Write custom error message" id="'error_message_input_opt'" dataAttributeAction="'errorMessage'"/>
+    </BuilderRow>
 </t>
 </templates>

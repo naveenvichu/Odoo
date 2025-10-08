@@ -195,6 +195,7 @@
         'views/snippets/s_banner_connected.xml',
         'views/snippets/s_ecomm_categories_showcase.xml',
         'views/snippets/s_banner_categories.xml',
+        'views/snippets/s_age_verification_popup.xml',
         'views/new_page_template_templates.xml',
         'views/website_views.xml',
         'views/website_pages_views.xml',
@@ -337,6 +338,7 @@
             # directly. This file is loaded in assets_wysiwyg in website, but we
             # need to load it here for html_builder.
             'website/static/src/xml/website.cookies_bar.xml',
+            'website/static/src/xml/website.age_verification.xml',
         ],
         "web.assets_web_dark": [
             'website/static/src/components/dialog/*.dark.scss',
@@ -396,6 +398,7 @@
             'website/static/src/xml/website_form.xml',
             'website/static/src/xml/website_form_editor.xml',
             'website/static/src/xml/website.cookies_bar.xml',
+            'website/static/src/xml/website.age_verification.xml',
         ],
         'website.assets_all_wysiwyg': [
             ('include', 'website.assets_wysiwyg'),

@@ -1,0 +1,6 @@
+.s_popup.s_age_verification_popup {
+    // Ensure the age verification popup always stays above other popups
+    .modal {
+        z-index: 9999 !important;
+    }
+}
