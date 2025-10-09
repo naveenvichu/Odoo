@@ -9,10 +9,19 @@ export class ShadowOptionPlugin extends Plugin {
     static id = "shadowOption";
     resources = {
         builder_actions: {
+            SetCustomShadowAction,
             SetShadowModeAction,
-            SetShadowAction,
+            SetShadowStyleAction,
         },
     };
+    setup() {
+        // Migrate old shadow elements to use the new custom shadow class.
+        const oldShadowElements = this.editable.querySelectorAll(".shadow[style*=box-shadow]");
+        for (const el of oldShadowElements) {
+            el.classList.remove("shadow");
+            el.classList.add("o-shadow-custom");
+        }
+    }
 }
 
 export function getDefaultShadow(mode) {
@@ -63,6 +72,21 @@ export function shadowToString(shadow) {
 
 registry.category("builder-plugins").add(ShadowOptionPlugin.id, ShadowOptionPlugin);
 
+export class SetCustomShadowAction extends BuilderAction {
+    static id = "setCustomShadow";
+    apply({ editingElement, params: { mainParam: attributeName }, value }) {
+        if (editingElement.style.boxShadow === "") {
+            setBoxShadow(editingElement, getDefaultShadow("shadow"));
+        }
+        const shadow = getCurrentShadow(editingElement);
+        shadow[attributeName] = value;
+        setBoxShadow(editingElement, shadowToString(shadow));
+    }
+    clean({ editingElement }) {
+        editingElement.style.removeProperty("box-shadow");
+    }
+}
+
 export class SetShadowModeAction extends BuilderAction {
     static id = "setShadowMode";
     isApplied({ editingElement, value: shadowMode }) {
@@ -72,30 +96,17 @@ export class SetShadowModeAction extends BuilderAction {
         return getShadowMode(editingElement, "mode");
     }
     apply({ editingElement, value: shadowMode }) {
-        if (shadowMode === "none") {
-            editingElement.classList.remove(shadowClass);
-            setBoxShadow(editingElement, "");
-            return;
-        }
-
-        if (!editingElement.classList.contains(shadowClass)) {
-            editingElement.classList.add(shadowClass);
-        }
-        if (editingElement.style["box-shadow"] === "") {
-            setBoxShadow(editingElement, getDefaultShadow(shadowMode));
+        const shadow = getCurrentShadow(editingElement);
+        if (shadowMode === "inset") {
+            shadow.mode = "inset";
         } else {
-            const shadow = getCurrentShadow(editingElement);
-            if (shadowMode === "inset") {
-                shadow.mode = "inset";
-            } else {
-                shadow.mode = "";
-            }
-            setBoxShadow(editingElement, shadowToString(shadow));
+            shadow.mode = "";
         }
+        setBoxShadow(editingElement, shadowToString(shadow));
     }
 }
-export class SetShadowAction extends BuilderAction {
-    static id = "setShadow";
+export class SetShadowStyleAction extends BuilderAction {
+    static id = "setShadowStyle";
     apply({ editingElement, params: { mainParam: attributeName }, value }) {
         const shadow = getCurrentShadow(editingElement);
         shadow[attributeName] = value;

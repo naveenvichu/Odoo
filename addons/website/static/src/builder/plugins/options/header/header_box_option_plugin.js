@@ -1,7 +1,7 @@
 import {
     getCurrentShadow,
     getDefaultShadow,
-    SetShadowAction,
+    SetCustomShadowAction,
     SetShadowModeAction,
     shadowToString,
 } from "@html_builder/plugins/shadow_option_plugin";
@@ -70,7 +70,7 @@ export class SetShadowModeHeaderAction extends SetShadowModeAction {
     }
 }
 
-export class SetShadowHeaderAction extends SetShadowAction {
+export class SetShadowHeaderAction extends SetCustomShadowAction {
     static id = "setShadowHeader";
     static dependencies = ["customizeWebsite"];
     setup() {

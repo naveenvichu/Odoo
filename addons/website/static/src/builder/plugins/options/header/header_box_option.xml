@@ -10,7 +10,7 @@
     />
     <ShadowOption
         setShadowModeAction="'setShadowModeHeader'"
-        setShadowAction="'setShadowHeader'"
+        setCustomShadowAction="'setShadowHeader'"
     />
 </t>
 
