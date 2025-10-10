@@ -7,13 +7,9 @@
             <form>
                 <sheet>
                     <field name="employee_id" invisible="1"/> <!-- used in computes -->
-                    <group>
-                        <field name="employee_id"/>
+                    <group name="header_group">
                         <field name="departure_reason_id" options="{'no_edit': True, 'no_create': True, 'no_open': True}"/>
-                        <label for="departure_date" string="Contract End Date"/>
-                        <div invisible="not departure_reason_id">
-                            <field name="departure_date" nolabel="1" class="oe_inline"/>
-                        </div>
+                        <field name="departure_date" class="oe_inline"/>
                     </group>
                     <notebook name="departure_notebook">
                         <page string="Planned Actions" name="planned_actions">
@@ -39,8 +35,15 @@
                             </group>
                             <group class="mt-4" invisible="not has_selected_actions">
                                 <group invisible="state == 'done'">
-                                    <field name="action_at" readonly="state == 'done'"/>
-                                    <field name="action_other_date" invisible="action_at == 'departure_date'"
+                                    <field class="w-auto" name="action_at_departure"
+                                        readonly="state == 'done'" widget="boolean_radio" options="{
+                                            'yes_label_element_id': 'action_at_departure_yes',
+                                            'no_label_element_id': 'action_at_departure_no'
+                                        }"
+                                    />
+                                    <template id="action_at_departure_yes">Departure date</template>
+                                    <template id="action_at_departure_no">Other date</template>
+                                    <field name="action_other_date" invisible="action_at_departure"
                                         placeholder="Immediately" readonly="state == 'done'"/>
                                 </group>
                                 <div invisible="state != 'done'">

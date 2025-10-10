@@ -240,7 +240,7 @@ class HrEmployee(models.Model):
         readonly=False, groups="hr.group_hr_user")
     departure_state = fields.Selection(related='version_id.departure_state', inherited=True,
         readonly=False, groups="hr.group_hr_user")
-    departure_action_at = fields.Selection(related='version_id.departure_action_at', inherited=True,
+    departure_action_at_departure = fields.Boolean(related='version_id.departure_action_at_departure', inherited=True,
         readonly=False, groups="hr.group_hr_user")
     departure_action_other_date = fields.Date(related='version_id.departure_action_other_date', inherited=True,
         readonly=False, groups="hr.group_hr_user")

@@ -26,6 +26,7 @@ class HrEmployeeDeparture(models.Model):
         'hr.employee', string='Employee', required=True,
         default=_get_default_employee_id,
         domain=lambda self: self._get_domain_employee_id(),
+        ondelete="cascade",
     )
     state = fields.Selection([
         ('draft', 'Draft'),
@@ -43,11 +44,8 @@ class HrEmployeeDeparture(models.Model):
         string="Departure Date",
         default=_get_default_departure_date,
         required=True)
-    action_at = fields.Selection([
-        ('departure_date', 'Departure Date'),
-        ('other', 'Other Date'),
-    ], default='departure_date', required=True)
-    action_other_date = fields.Date()
+    action_at_departure = fields.Boolean(string="Action at", default=True)
+    action_other_date = fields.Date(string="Apply date")
     is_user_employee = fields.Boolean(
         compute='_compute_is_user_employee',
         export_string_translation=False,
@@ -58,8 +56,7 @@ class HrEmployeeDeparture(models.Model):
     )
     do_archive_employee = fields.Boolean(default=True, string="Archive Employee")
     do_set_date_end = fields.Boolean(
-        string="Set Contract End Date",
-        default=lambda self: self.env.user.has_group('hr_contract.group_hr_contract_manager'),
+        string="Set Contract End Date", default=True,
         help="Limit contracts date to End of Contract and cancel future ones.")
     has_selected_actions = fields.Boolean(compute='_compute_has_selected_actions')
     apply_immediately = fields.Boolean(compute="_compute_apply_immediately")
@@ -84,32 +81,31 @@ class HrEmployeeDeparture(models.Model):
         for departure in self:
             departure.has_selected_actions = any(departure[field] for field in action_fields)
 
-    @api.depends('action_at', 'departure_date', 'action_other_date')
+    @api.depends('action_at_departure', 'departure_date', 'action_other_date', 'state')
     def _compute_apply_immediately(self):
         today = fields.Date.today()
         for departure in self:
             if departure.state in ['done', 'cancel']:
                 departure.apply_immediately = False
-            elif departure.action_at == "departure_date":
+            elif departure.action_at_departure:
                 departure.apply_immediately = departure.departure_date <= today
-            elif departure.action_at == "other":
-                departure.apply_immediately = not departure.action_other_date or departure.action_other_date <= today
             else:
-                departure.apply_immediately = False
+                departure.apply_immediately = not departure.action_other_date or departure.action_other_date <= today
 
-    @api.depends('action_at', 'departure_date', 'action_other_date')
+    @api.depends('action_at_departure', 'departure_date', 'action_other_date')
     def _compute_apply_date(self):
         today = fields.Date.today()
         for departure in self:
-            if departure.action_at == 'departure_date':
+            if departure.action_at_departure:
                 departure.apply_date = max(departure.departure_date, today)
             else:
                 departure.apply_date = departure.action_other_date or today
 
+    @api.constrains('employee_id')
     def _check_departure_validity(self):
         for departure in self:
-            active_version = departure.employee_id.current_version_id
-            if active_version.contract_date_start and active_version.contract_date_start > departure.departure_date:
+            active_version_sudo = departure.employee_id.sudo().current_version_id
+            if active_version_sudo.contract_date_start and active_version_sudo.contract_date_start > departure.departure_date:
                 raise ValidationError(self.env._("Departure date can't be earlier than the start date of current contract."))
 
     @api.model_create_multi
@@ -133,8 +129,7 @@ class HrEmployeeDeparture(models.Model):
             ('state', '=', 'scheduled'),
             ('apply_date', '<=', fields.Date.today()),
         ])
-        for departure in departures:
-            departure.action_register()
+        departures.action_register()
 
     def action_register(self):
         def _get_user_archive_notification_action(message, message_type, next_action):
@@ -149,12 +144,7 @@ class HrEmployeeDeparture(models.Model):
                 },
             }
 
-        departures_per_user = {}
-        for departure in self:
-            if departure.employee_id.user_id in departures_per_user:
-                departures_per_user[departure.employee_id.user_id] += departure
-            else:
-                departures_per_user[departure.employee_id.user_id] = departure
+        departures_per_user = self.grouped(lambda departure: departure.employee_id.user_id)
         to_archive_users = self.env['res.users']
         unarchived_users = self.env['res.users']
         for user, departures in departures_per_user.items():
@@ -171,21 +161,23 @@ class HrEmployeeDeparture(models.Model):
                 continue
             to_archive_users += user
         if to_archive_users:
-            to_archive_users.action_archive()
+            to_archive_users.sudo().action_archive()
 
+        emp_to_archive = self.env['hr.employee']
         for departure in self:
             employee = departure.employee_id
-            active_version = employee.version_id
-
             if departure.apply_date > fields.Date.today():
-                raise ValidationError(self.env._("The apply date isn't reached yet."))
+                raise ValidationError(self.env._(
+                    "The apply date isn't reached yet for the departure of %(emp)s.",
+                    emp=departure.employee_id.name))
 
             if departure.do_archive_employee and departure.employee_id.active:
-                employee.action_archive()
+                emp_to_archive += employee
 
-            if departure.do_set_date_end and active_version.contract_date_start:
-                active_version.write({'contract_date_end': departure.departure_date})
+            if departure.do_set_date_end and employee.sudo().contract_date_start:
+                employee.sudo().write({'contract_date_end': departure.departure_date})
 
+        emp_to_archive.action_archive()
         self.state = 'done'
 
         next_action = {'type': 'ir.actions.act_window_close'}

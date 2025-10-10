@@ -138,7 +138,7 @@ class HrVersion(models.Model):
     departure_description = fields.Html(related='departure_id.departure_description', readonly=False, groups="hr.group_hr_user", tracking=True)
     departure_date = fields.Date(related='departure_id.departure_date', readonly=False, tracking=True, groups="hr.group_hr_user")
     departure_state = fields.Selection(related='departure_id.state', readonly=False, groups="hr.group_hr_user")
-    departure_action_at = fields.Selection(related='departure_id.action_at', readonly=False, groups="hr.group_hr_user")
+    departure_action_at_departure = fields.Boolean(related='departure_id.action_at_departure', readonly=False, groups="hr.group_hr_user")
     departure_action_other_date = fields.Date(related='departure_id.action_other_date', readonly=False, groups="hr.group_hr_user")
     departure_do_archive_employee = fields.Boolean(related='departure_id.do_archive_employee', readonly=False, groups="hr.group_hr_user")
     departure_do_archive_user = fields.Boolean(related='departure_id.do_archive_user', readonly=False, groups="hr.group_hr_user")

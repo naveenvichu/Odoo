@@ -13,19 +13,22 @@ class HrEmployeeDeparture(models.Model):
         departure_with_unassign = self.filtered(lambda dep: dep.do_unassign_equipment)
         if not departure_with_unassign:
             return
-        equipments = self.employee_id.equipment_ids
-        if equipments:
-            self.employee_id.write({'equipment_ids': [(3, equipment.id) for equipment in equipments]})
+        all_equipments = departure_with_unassign.employee_id.equipment_ids
+        for departure in departure_with_unassign:
+            equipments = departure.employee_id.equipment_ids
+            if not equipments:
+                continue
             if len(equipments) == 1:
-                self.employee_id.message_post(body=self.env._("1 equipment has been unlinked from %s", self.employee_id.name))
+                departure.employee_id.message_post(body=self.env._("1 equipment has been unlinked from %s", self.employee_id.name))
             else:
-                self.employee_id.message_post(body=self.env._(
+                departure.employee_id.message_post(body=self.env._(
                     "%(equipments_count)s equipments have been unlinked from %(employee_name)s",
                     equipments_count=len(equipments),
-                    employee_name=self.employee_id.name,
+                    employee_name=departure.employee_id.name,
                 ))
             for equipment in equipments:
                 equipment.message_post(body=self.env._(
                     "Equipment unlinked due to the end of collaboration with %s",
-                    self.employee_id.name,
+                    departure.employee_id.name,
                 ))
+        all_equipments.sudo().write({'employee_id': False})
