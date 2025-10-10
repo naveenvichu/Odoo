@@ -29,7 +29,7 @@ guide.
 - `18.0`
   - The first version of the module is merged. odoo/odoo#175194.
 - `17.0`
-  - Backported from v18.0.
+  - Backported from v18.0. odoo/odoo#215206.
 
 ## Testing instructions
 
