@@ -336,10 +336,15 @@ class ProductProduct(models.Model):
 
     def _compute_product_document_count(self):
         for product in self:
-            product.product_document_count = product.env['product.document'].search_count([
+            product_doc_count = product.env['product.document'].search_count([
                 ('res_model', '=', 'product.product'),
                 ('res_id', 'in', product.ids),
             ])
+            template_doc_count = product.env['product.document'].search_count([
+                ('res_model', '=', 'product.template'),
+                ('res_id', 'in', product.product_tmpl_id.ids),
+            ])
+            product.product_document_count = product_doc_count + template_doc_count
 
     @api.depends('product_tag_ids', 'additional_product_tag_ids')
     def _compute_all_product_tag_ids(self):
