@@ -168,8 +168,9 @@ class TestSQL(BaseCase):
                 SQL("%s=%s", SQL.identifier('table', 'bar'), 2),
             ]),
         )
-        self.assertEqual(sql.code, 'SELECT "id" FROM "table" WHERE "table"."foo"=%s AND "table"."bar"=%s')
-        self.assertEqual(sql.params, [1, 2])
+        code, params, _flush = sql._sql_tuple()
+        self.assertEqual(code, 'SELECT "id" FROM "table" WHERE "table"."foo"=%s AND "table"."bar"=%s')
+        self.assertEqual(params, [1, 2])
         self.assertEqual(sql, SQL('SELECT "id" FROM "table" WHERE "table"."foo"=%s AND "table"."bar"=%s', 1, 2))
         self.assertEqual(
             repr(sql),
