@@ -64,6 +64,10 @@ class PosPaymentMethod(models.Model):
     def _get_payment_terminal_selection(self):
         return super()._get_payment_terminal_selection() + [('viva_com', 'Viva.com')]
 
+    @api.model
+    def _allowed_actions_in_self_order(self):
+        return super()._allowed_actions_in_self_order() + ["viva_com_send_payment_request", "viva_com_get_payment_status", "get_latest_viva_com_status"]
+
     def _bearer_token(self, session):
         self.ensure_one()
 
@@ -130,7 +134,8 @@ class PosPaymentMethod(models.Model):
         pos_session_sudo = self.env["pos.session"].browse(int(data.get('pos_session_id', False)))
         if pos_session_sudo:
             pos_session_sudo.config_id._notify('VIVA_COM_LATEST_RESPONSE', {
-                'config_id': pos_session_sudo.config_id.id
+                'config_id': pos_session_sudo.config_id.id,
+                'session_id': data.get('sessionId'),
             })
 
     def _load_pos_data_fields(self, config):
