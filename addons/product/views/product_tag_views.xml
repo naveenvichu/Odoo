@@ -39,7 +39,7 @@
                 <field name="visible_to_customers" optional="show"/>
                 <field name="color"
                        widget="color"
-                       optional="hide"
+                       optional="show"
                        readonly="1"
                        invisible="not visible_to_customers"/>
                 <field name="image"
