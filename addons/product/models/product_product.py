@@ -711,6 +711,7 @@ class ProductProduct(models.Model):
         res['context'].update({
             'default_res_model': self._name,
             'default_res_id': self.id,
+            'default_res_template_id': self.product_tmpl_id.id,
             'search_default_context_variant': True,
         })
         return res
