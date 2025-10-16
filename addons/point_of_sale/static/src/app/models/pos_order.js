@@ -550,23 +550,24 @@ export class PosOrder extends Base {
         this.assertEditable();
         if (this.electronicPaymentInProgress()) {
             return false;
-        } else {
-            const totalAmountDue = this.getDefaultAmountDueToPayIn(payment_method);
-            const newPaymentLine = this.models["pos.payment"].create({
-                pos_order_id: this,
-                payment_method_id: payment_method,
-            });
-            this.selectPaymentline(newPaymentLine);
-            newPaymentLine.setAmount(totalAmountDue);
-
-            if (
-                (payment_method.payment_terminal && !this.isRefund) ||
-                payment_method.payment_method_type === "qr_code"
-            ) {
-                newPaymentLine.setPaymentStatus("pending");
-            }
-            return newPaymentLine;
         }
+
+        const totalAmountDue = this.getDefaultAmountDueToPayIn(payment_method);
+        const newPaymentLine = this.models["pos.payment"].create({
+            pos_order_id: this,
+            payment_method_id: payment_method,
+        });
+        this.selectPaymentline(newPaymentLine);
+        newPaymentLine.setAmount(totalAmountDue);
+
+        if (
+            (payment_method.payment_terminal && !this.isRefund) ||
+            payment_method.payment_qr ||
+            payment_method.payment_method_type === "qr_code"
+        ) {
+            newPaymentLine.setPaymentStatus("pending");
+        }
+        return newPaymentLine;
     }
 
     getPaymentlineByUuid(uuid) {
@@ -595,13 +596,7 @@ export class PosOrder extends Base {
     }
 
     electronicPaymentInProgress() {
-        return this.payment_ids.some(function (pl) {
-            if (pl.payment_status) {
-                return !["done", "reversed"].includes(pl.payment_status);
-            } else {
-                return false;
-            }
-        });
+        return this.payment_ids.some((p) => p.electronicPaymentInProgress);
     }
 
     getTotalWithTax() {
