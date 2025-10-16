@@ -24,8 +24,16 @@ class TestGenericLocalization(TestPointOfSaleHttpCommon):
 
     def test_generic_localization(self):
         self.main_pos_config.open_ui()
+<<<<<<< 5af512cdf33a0b74883a9f1b65833a460f12f07a
         current_session = self.main_pos_config.current_session_id
         url = "/pos/ui?config_id=%d" % self.main_pos_config.id
         url += "&company_name=%s" % self.main_pos_config.company_id.name
         self.start_tour(url, "generic_localization_tour", login="accountman")
         self.assertEqual(current_session.state, 'closed')
+||||||| 73304864572cf703758687302026b83e54e89468
+        current_session = self.main_pos_config.current_session_id
+        self.start_pos_tour("generic_localization_tour", login="accountman")
+        self.assertEqual(current_session.state, 'closed')
+=======
+        self.start_pos_tour("generic_localization_tour", login="accountman")
+>>>>>>> e207bd89eccd53489d0f6bb5700a47f72d70aa7b
