@@ -4700,7 +4700,11 @@ class AccountMove(models.Model):
     # -------------------------------------------------------------------------
 
     def _extend_with_attachments(self, files_data, new=False):
+        self.ensure_one()
         existing_lines = self.invoice_line_ids
+        attachment_domain = [('res_model', '=', self._name), ('res_id', 'in', self.ids)]
+        existing_attachment_ids = set(self.env['ir.attachment'].search(attachment_domain).ids)
+
         res = super()._extend_with_attachments(files_data, new)
 
         if new_lines := (self.invoice_line_ids - existing_lines):
@@ -4708,7 +4712,59 @@ class AccountMove(models.Model):
             if not existing_lines:
                 self._link_bill_origin_to_purchase_orders(timeout=4)
 
+        if new and res:
+            current_attachments = self.env['ir.attachment'].search(attachment_domain)
+            new_attachments = current_attachments.filtered(lambda attachment: attachment.id not in existing_attachment_ids)
+            self._notify_journal_subscribers_with_files(files_data, new_attachments)
+
         return res
+
+    def _notify_journal_subscribers_with_files(self, files_data, new_attachments):
+        if not self.journal_id.invoice_notified_partner_ids:
+            return
+
+        docs = []
+        seen = set()
+
+        for file_data in files_data:
+            name = file_data.get('name')
+            raw = file_data.get('raw')
+            if not raw and file_data.get('attachment'):
+                raw = file_data['attachment'].raw
+            if not name or not raw:
+                continue
+            raw_key = raw.tobytes() if isinstance(raw, memoryview) else raw
+            key = (name, raw_key)
+            if key in seen:
+                continue
+            seen.add(key)
+            docs.append({
+                'name': name,
+                'raw': raw,
+                'mimetype': file_data.get('mimetype', 'application/octet-stream'),
+            })
+
+        for attachment in new_attachments:
+            name = attachment.name
+            raw = attachment.raw
+            if not name or not raw:
+                continue
+            key = (name, raw)
+            if key in seen:
+                continue
+            seen.add(key)
+            docs.append({
+                'name': name,
+                'raw': raw,
+                'mimetype': attachment.mimetype or 'application/octet-stream',
+            })
+
+        if not docs:
+            return
+
+        self.env['account.move.send']._notify_subscribers_with_generated_pdf(self, {
+            'email_notification_documents': docs,
+        })
 
     @contextmanager
     def _get_edi_creation(self):

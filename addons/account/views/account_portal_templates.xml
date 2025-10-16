@@ -124,6 +124,9 @@
                             <div t-if="completed" class="alert alert-success" role="alert">
                                 Successfully unsubscribed from invoice notifications
                             </div>
+                            <div t-if="error" class="alert alert-danger" role="alert">
+                                <t t-out="error"/>
+                            </div>
                             <form t-else="" method="POST">
                                 <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                                 <button type="submit" class="btn btn-primary">Unsubscribe</button>
