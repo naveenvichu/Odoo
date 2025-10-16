@@ -231,10 +231,15 @@ export class MassMailingHtmlField extends HtmlField {
         if (codeViewCommand) {
             codeViewCommand.isAvailable = () => this.env.debug;
         }
+        const SignaturePlugin = config.Plugins.find((plugin) => plugin.id === "signature");
         return {
             ...config,
             onEditorReady: () => this.commitChanges(),
-            Plugins: [...MAIN_EDITOR_PLUGINS, DynamicPlaceholderPlugin],
+            Plugins: [
+                ...MAIN_EDITOR_PLUGINS,
+                ...(SignaturePlugin ? [SignaturePlugin] : []),
+                DynamicPlaceholderPlugin,
+            ],
         };
     }
 
