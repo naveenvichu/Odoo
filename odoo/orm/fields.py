@@ -690,7 +690,7 @@ class Field(typing.Generic[T]):
             record = record[name][:1]
         return record, self.related_field
 
-    def traverse_related_sql(self, model: BaseModel, alias: str, query: Query) -> tuple[BaseModel, Field, str]:
+    def traverse_related_sql(self, table: TableSQL) -> SQL:
         """ Traverse the related `field` and add needed join to the `query`.
 
         :returns: tuple ``(model, field, alias)``, where ``field`` is the last
@@ -700,15 +700,11 @@ class Field(typing.Generic[T]):
         assert self.related and not self.store
 
         if self.compute_sudo:
-            model = model.sudo()
-        *path_fnames, last_fname = self.related.split('.')
-        for path_fname in path_fnames:
-            path_field = model._fields[path_fname]
-            if path_field.type != 'many2one':
-                raise ValueError(f'Cannot convert {self} (related={self.related}) to SQL because {path_fname} is not a Many2one')
-            model, alias = path_field.join(model, alias, query)
-
-        return model, model._fields[last_fname], alias
+            table = table._sudo()
+        sql = table
+        for fname in self.related.split('.'):
+            sql = sql[fname]
+        return sql
 
     def _compute_related(self, records: BaseModel) -> None:
         """ Compute the related field ``self`` on ``records``. """
@@ -756,8 +752,7 @@ class Field(typing.Generic[T]):
             record[self.name] = self._process_related(value[self.related_field.name], record.env)
 
     def _compute_sql_related(self, model: BaseModel, alias: str, query: Query) -> SQL:
-        ref_model, field, ref_alias = self.traverse_related_sql(model, alias, query)
-        return ref_model._field_to_sql(ref_alias, field.name, query)
+        return self.traverse_related_sql(TableSQL(alias, model, query))
 
     def _process_related(self, value, env: Environment):
         """No transformation by default, but allows override."""
@@ -1258,8 +1253,7 @@ class Field(typing.Generic[T]):
             return sql_field
         if not self.store or not self.column_type:
             if self.related and not self.store:
-                model, field, alias = self.traverse_related_sql(table._model, table._alias, table._query)
-                return model._field_to_sql(alias, field.name, table._query)
+                return self.traverse_related_sql(table)
             raise ValueError(f"Cannot convert {self} to SQL because it is not stored")
         sql_field = SQL.identifier(table._alias, self.name, to_flush=self)
         if self.company_dependent:
