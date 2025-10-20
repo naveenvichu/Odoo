@@ -100,6 +100,21 @@ class HootCommon(odoo.tests.HttpCase):
             filter += f'&id={h}'
         return filter
 
+    def _get_canonical_tags_params(self, log=None):
+        result = super()._get_canonical_tags_params(log)
+        if hasattr(self, '_cross_module'):
+            message = log.msg
+            if log.args:
+                message = log.msg % log.args
+            if '[HOOT] Test "@' in message:
+                match = re.search(r'\[HOOT\] Test "(@([^/]+)/[^"]+)"', message)
+                if match:
+                    # module = match.group(2)
+                    test = match.group(1)
+                    # result['module'] = module
+                    result['params'] = test
+        return result
+
 
 @odoo.tests.tagged('post_install', '-at_install')
 class HootSuite(HootCommon):
