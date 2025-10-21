@@ -45,8 +45,7 @@ class ResUsers(models.Model):
     def _init_messaging(self, store: Store):
         self = self.with_user(self)
         channels = self.env["discuss.channel"]._get_channels_as_member()
-        domain = [("channel_id", "in", channels.ids), ("is_self", "=", True)]
-        members = self.env["discuss.channel.member"].search(domain)
+        members = channels.self_member_id
         members_with_unread = members.filtered(lambda member: member.message_unread_counter)
         # fetch channels data before calling super to benefit from prefetching (channel info might
         # prefetch a lot of data that super could use, about the current user in particular)

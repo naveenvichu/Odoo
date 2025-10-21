@@ -1,7 +1,8 @@
 import { Thread } from "@mail/core/common/thread_model";
 import { fields } from "@mail/model/misc";
-import { rpc } from "@web/core/network/rpc";
 
+import { router } from "@web/core/browser/router";
+import { rpc } from "@web/core/network/rpc";
 import { patch } from "@web/core/utils/patch";
 
 /** @type {import("models").Thread} */
@@ -41,7 +42,7 @@ const threadPatch = {
         this.displayInSidebar = fields.Attr(false, {
             compute() {
                 return (
-                    this.displayToSelf ||
+                    this.self_member_id?.is_pinned ||
                     this.isLocallyPinned ||
                     this.sub_channel_ids.some((t) => t.displayInSidebar)
                 );
@@ -50,9 +51,6 @@ const threadPatch = {
         this.loadSubChannelsDone = false;
         /** @type {import("models").Thread|null} */
         this.lastSubChannelLoaded = null;
-    },
-    get canLeave() {
-        return !this.parent_channel_id && super.canLeave;
     },
     _computeDiscussAppCategory() {
         if (this.parent_channel_id) {
@@ -89,6 +87,13 @@ const threadPatch = {
         this.store["mail.thread"]
             .get({ model: "discuss.channel", id: sub_channel })
             .open({ focus: true });
+    },
+    async leaveChannelProcess() {
+        this.isLocallyPinned = false;
+        if (this.eq(this.store.discuss.thread)) {
+            router.replaceState({ active_id: undefined });
+        }
+        await super.leaveChannelProcess(...arguments);
     },
     /**
      * @param {*} param0
@@ -148,7 +153,7 @@ const threadPatch = {
     },
     setAsDiscussThread() {
         super.setAsDiscussThread(...arguments);
-        if (!this.displayToSelf && this.model === "discuss.channel") {
+        if (this.channel && !this.channel.self_member_id?.is_pinned) {
             this.isLocallyPinned = true;
         }
     },

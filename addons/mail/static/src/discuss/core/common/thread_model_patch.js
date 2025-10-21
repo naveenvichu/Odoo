@@ -445,22 +445,6 @@ const threadPatch = {
     get allowedToLeaveChannelTypes() {
         return ["channel", "group"];
     },
-    get canLeave() {
-        return (
-            this.allowedToLeaveChannelTypes.includes(this.channel?.channel_type) &&
-            this.group_ids.length === 0 &&
-            this.store.self_user
-        );
-    },
-    get allowedToUnpinChannelTypes() {
-        return ["chat"];
-    },
-    get canUnpin() {
-        return (
-            this.parent_channel_id ||
-            this.allowedToUnpinChannelTypes.includes(this.channel?.channel_type)
-        );
-    },
     get typesAllowingCalls() {
         return ["chat", "channel", "group"];
     },
@@ -529,6 +513,9 @@ const threadPatch = {
                 )
             );
         }
+        await this.leaveChannelProcess();
+    },
+    async leaveChannelProcess() {
         await this.closeChatWindow();
         await this.store.env.services.orm.silent.call("discuss.channel", "action_unfollow", [
             this.id,
