@@ -2552,7 +2552,7 @@ class IrQweb(models.AbstractModel):
 
         # values from content (t-out="0")
         if bool(list(el) or el.text):
-            is_deprecated_version = not any(not key.startswith('t-') for key in el.attrib) and any(n.attrib.get('t-set') for n in el)
+            is_deprecated_version = not any(not key.startswith('t-') for key in el.attrib) and [n.attrib.get('t-set') for n in el if n.attrib.get('t-set')]
 
             def_name = compile_context['make_name']('t_call')
             code_content = [f"def {def_name}(self, values):"]
@@ -2571,6 +2571,11 @@ class IrQweb(models.AbstractModel):
             """, level))
 
             if is_deprecated_version:
+                _logger.warning(
+                    "Found deprecated directive `t-call` syntax in template %r: %s.\n"
+                    "Replace `t-call` with parametric values instead of use `t-set` (%s) inside the element.",
+                    compile_context['ref_name'] or _ref, xml, is_deprecated_version
+                )
                 # force the loading of the content to get values from t-set
                 code.append(indent_code(f"""
                     str(qwebContent)
