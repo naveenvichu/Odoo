@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+from typing import Literal
+
 from odoo import api, models
 
 
@@ -57,6 +59,11 @@ class AccountEdiXmlUBL21(models.AbstractModel):
             'oioubl_21': 'OIOUBL-2.1',
         }
 
+    def _get_selfbilling_customization_ids(self):
+        return {
+            'ubl_bis3': 'urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:selfbilling:3.0'
+        }
+
     # -------------------------------------------------------------------------
     # EXPORT: New (dict_to_xml) helpers
     # -------------------------------------------------------------------------
@@ -79,7 +86,7 @@ class AccountEdiXmlUBL21(models.AbstractModel):
         document_node.update({
             'cbc:UBLVersionID': {'_text': '2.1'},
             'cbc:DueDate': {'_text': invoice.invoice_date_due} if vals['document_type'] == 'invoice' else None,
-            'cbc:CreditNoteTypeCode': {'_text': 381} if vals['document_type'] == 'credit_note' else None,
+            'cbc:CreditNoteTypeCode': {'_text': 261 if vals['process_type'] == 'selfbilling' else 381} if vals['document_type'] == 'credit_note' else None,
             'cbc:BuyerReference': {'_text': invoice.commercial_partner_id.ref},
         })
 
