@@ -498,6 +498,7 @@ export class SetAnimationEffectAction extends BuilderAction {
 }
 
 registry.category("website-plugins").add(AnimateOptionPlugin.id, AnimateOptionPlugin);
+registry.category("translation-plugins").add(AnimateOptionPlugin.id, AnimateOptionPlugin);
 
 function intersect(a, b) {
     return a.filter((value) => b.includes(value));

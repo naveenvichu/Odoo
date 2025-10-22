@@ -13,7 +13,7 @@ import {
 } from "./website_helpers";
 import { expectElementCount } from "@html_editor/../tests/_helpers/ui_expectations";
 import { uniqueId } from "@web/core/utils/functions";
-import { TranslationPlugin } from "@website/builder/plugins/translation_plugin";
+import { TranslationPlugin } from "@website/builder/plugins/translation/translation_plugin";
 
 defineWebsiteModels();
 
