@@ -348,7 +348,7 @@ class FieldSQL(SQL):
         self._field = field
         # Generate the SQL eagerly, it may be used multiple times and is easier
         # to debug than generating it lazily.
-        self.__sql = table._model._field_to_sql(table._alias, field.name, table._query)._sql_tuple()
+        self.__sql = field.to_sql(table._model, table._alias, table._query)._sql_tuple()
 
     def _sql_tuple(self):
         return self.__sql
