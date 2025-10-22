@@ -25,6 +25,10 @@ export class ImagePostProcessPlugin extends Plugin {
     static dependencies = ["style"];
     static shared = ["processImage", "getProcessedImageSize"];
 
+    resources = {
+        cant_reset_image_dataset_predicates: this.cantResetImgDataset,
+    };
+
     /**
      * Applies data-attributes modifications to an img tag and returns a dataURL
      * containing the result. This function does not modify the original image.
@@ -254,6 +258,28 @@ export class ImagePostProcessPlugin extends Plugin {
         }
         return [url, newDataset];
     }
+    cleanImageDataset(el) {
+        if (this.delegateTo("cant_reset_image_dataset_predicates", el)) {
+            return;
+        }
+
+        if (el.dataset.originalSrc) {
+            el.src = el.dataset.originalSrc;
+        }
+
+        const fieldsToRemove = ["originalSrc", "originalId", "mimetypeBeforeConversion"];
+
+        for (const field of fieldsToRemove) {
+            delete el.dataset[field];
+        }
+    }
+    cantResetImgDataset(el) {
+        return (
+            (el.dataset.mimetypeBeforeConversion &&
+                el.dataset.mimetype !== el.dataset.mimetypeBeforeConversion) ||
+            (el.dataset.originalId && el.dataset.attachmentId !== el.dataset.originalId)
+        );
+    }
     updateImageAttributes(el, url, newDataset) {
         el.classList.add("o_modified_image_to_save");
         if (el.tagName === "IMG") {
@@ -270,6 +296,7 @@ export class ImagePostProcessPlugin extends Plugin {
             }
         }
         this.dispatchTo("on_image_updated_handlers", { imageEl: el });
+        this.cleanImageDataset(el);
     }
 }
 
