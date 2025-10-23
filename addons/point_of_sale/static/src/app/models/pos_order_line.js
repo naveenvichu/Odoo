@@ -252,6 +252,7 @@ export class PosOrderline extends Base {
         const quant =
             typeof quantity === "number" ? quantity : parseFloat("" + (quantity ? quantity : 0));
 
+        this.oldQty = this.qty;
         const allLineToRefundUuids = this.models["pos.order"].reduce((acc, order) => {
             Object.assign(acc, order.uiState.lineToRefund);
             return acc;
@@ -515,6 +516,10 @@ export class PosOrderline extends Base {
 
     getTaxDetails() {
         return this.allPrices.taxDetails;
+    }
+
+    setOldQuantity() {
+        this.qty = this.oldQty;
     }
 
     getAllPrices(qty = this.getQuantity()) {

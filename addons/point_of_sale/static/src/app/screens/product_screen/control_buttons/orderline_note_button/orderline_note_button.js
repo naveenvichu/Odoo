@@ -42,12 +42,17 @@ export class NoteButton extends Component {
         }
         const saved_quantity = selectedOrderline.qty - quantity_with_note;
         if (saved_quantity > 0 && quantity_with_note > 0) {
-            await this.pos.addLineToCurrentOrder({
+            const success = await this.pos.addLineToCurrentOrder({
                 product_tmpl_id: selectedOrderline.product_id.product_tmpl_id,
                 qty: quantity_with_note,
                 note: payload,
             });
+
+            if (!success) {
+                return;
+            }
             selectedOrderline.qty = saved_quantity;
+            selectedOrderline.combo_line_ids?.forEach((line) => line.setOldQuantity());
         } else {
             this.setOrderlineNote(payload);
         }
