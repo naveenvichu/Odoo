@@ -73,7 +73,7 @@ class PurchaseOrderLine(models.Model):
                 kit_lines += line
         super(PurchaseOrderLine, self - kit_lines)._compute_qty_received()
 
-    def _prepare_stock_moves(self, picking):
+    def _prepare_stock_moves(self, picking=False):
         res = super()._prepare_stock_moves(picking)
         if len(self.order_id.reference_ids.move_ids.production_group_id) == 1:
             for re in res:
