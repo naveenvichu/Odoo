@@ -32,14 +32,49 @@ registerThreadAction("show-threads", {
     sequence: ({ owner }) => (owner.props.chatWindow ? 40 : 5),
     sequenceGroup: 10,
 });
-registerThreadAction("leave", {
-    condition: ({ owner, thread }) =>
-        (thread?.canLeave || thread?.canUnpin) && !owner.isDiscussContent,
-    icon: "fa fa-fw fa-sign-out",
-    name: ({ thread }) => (thread.canLeave ? _t("Leave Channel") : _t("Unpin Conversation")),
-    onSelected: ({ thread }) => (thread.canLeave ? thread.leaveChannel() : thread.unpin()),
+registerThreadAction("hide", {
+    /**
+     * @param {Object} param0
+     * @param {import("models").DiscussChannel} param0.channel
+     */
+    condition: ({ channel, owner }) =>
+        (channel?.self_member_id?.is_pinned || channel?.isLocallyPinned) && !owner.isDiscussContent,
+    icon: "fa fa-fw fa-times-circle",
+    /**
+     * @param {Object} param0
+     * @param {import("models").DiscussChannel} param0.channel
+     */
+    name: ({ channel }) => (channel?.self_member_id ? _t("Hide Until New Message") : _t("Hide")),
+    /**
+     * @param {Object} param0
+     * @param {import("models").DiscussChannel} param0.channel
+     */
+    onSelected: ({ channel }) => channel.unpin(),
     partition: ({ owner }) => owner.env.inChatWindow,
     sequence: 10,
+    sequenceGroup: 40,
+});
+registerThreadAction("leave", {
+    /**
+     * @param {Object} param0
+     * @param {import("models").DiscussChannel} param0.channel
+     * @param {import("models").Store} param0.store
+     */
+    condition: ({ channel, owner, store }) =>
+        channel?.allowedToLeaveChannelTypes.includes(channel?.channel_type) &&
+        channel?.group_ids.length === 0 &&
+        channel?.self_member_id &&
+        store.self_user &&
+        !owner.isDiscussContent,
+    icon: "fa fa-fw fa-sign-out",
+    name: _t("Leave Channel"),
+    /**
+     * @param {Object} param0
+     * @param {import("models").DiscussChannel} param0.channel
+     */
+    onSelected: ({ channel }) => channel.leaveChannel(),
+    partition: ({ owner }) => owner.env.inChatWindow,
+    sequence: 20,
     sequenceGroup: 40,
     tags: ACTION_TAGS.DANGER,
 });

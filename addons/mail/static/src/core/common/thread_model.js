@@ -97,19 +97,6 @@ export class Thread extends Record {
     description;
     /** @type {string} */
     display_name;
-    displayToSelf = fields.Attr(false, {
-        compute() {
-            return (
-                this.self_member_id?.is_pinned ||
-                (["channel", "group"].includes(this.channel?.channel_type) &&
-                    this.hasSelfAsMember &&
-                    !this.parent_channel_id)
-            );
-        },
-        onUpdate() {
-            this.onPinStateUpdated();
-        },
-    });
     followers = fields.Many("mail.followers", {
         /** @this {import("models").Thread} */
         onAdd(r) {

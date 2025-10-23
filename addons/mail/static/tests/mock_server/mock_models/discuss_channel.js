@@ -1039,15 +1039,9 @@ export class DiscussChannel extends models.ServerModel {
             : [["partner_id", "=", this.env.user.partner_id]];
         const members = DiscussChannelMember._filter(memberDomain);
         const pinnedMembers = members.filter((member) => member.is_pinned);
-        const channels = this._filter([
-            ["channel_type", "in", ["channel", "group"]],
-            ["channel_member_ids", "in", members.map((member) => member.id)],
-        ]);
-        const pinnedChannels = this._filter([
-            ["channel_type", "not in", ["channel", "group"]],
+        return this._filter([
             ["channel_member_ids", "in", pinnedMembers.map((member) => member.id)],
         ]);
-        return channels.concat(pinnedChannels);
     }
 
     /**

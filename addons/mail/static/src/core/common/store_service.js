@@ -31,6 +31,8 @@ export class Store extends BaseStore {
 
     FETCH_LIMIT = 30;
     DEFAULT_AVATAR = "/mail/static/src/img/smiley/avatar.jpg";
+    /** @type {number} */
+    discuss_joined_channel_action_id;
     isReady = new Deferred();
     self_guest = fields.One("mail.guest");
     self_user = fields.One("res.users");
@@ -116,7 +118,7 @@ export class Store extends BaseStore {
             const searchTerm = cleanTerm(this.discuss.searchTerm);
             let threads = Object.values(this["mail.thread"].records).filter(
                 (thread) =>
-                    (thread.displayToSelf ||
+                    (thread.self_member_id?.is_pinned ||
                         (thread.needactionMessages.length > 0 && thread.model !== "mail.box")) &&
                     cleanTerm(thread.displayName).includes(searchTerm)
             );

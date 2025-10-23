@@ -31,10 +31,19 @@ export class DiscussSidebar extends Component {
         return discussSidebarItemsRegistry.getAll();
     }
 
+    get viewJoinedChannelsUrl() {
+        return `/odoo/action-${this.store.discuss_joined_channel_action_id}`;
+    }
+
     onResize(width) {
         if (!this.mounted) {
             return; // ignore resize from mount not triggered by user
         }
         this.store.discuss.isSidebarCompact = width <= 100;
+    }
+
+    onClickViewJoinedChannels(ev) {
+        ev.preventDefault();
+        this.env.services.action.doAction("mail.discuss_joined_channel_action");
     }
 }

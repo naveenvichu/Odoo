@@ -10,12 +10,9 @@ patch(MessagingMenu.prototype, {
             thread.markAsRead();
         }
     },
-    canUnpinItem(thread) {
-        return thread.canUnpin && thread.self_member_id?.message_unread_counter === 0;
-    },
     onSwipeLeftThreadNotification(thread) {
         const res = super.onSwipeLeftThreadNotification(...arguments);
-        if (this.hasTouch() && this.canUnpinItem(thread)) {
+        if (this.hasTouch() && Boolean(thread.channel)) {
             return {
                 ...res,
                 action: () => thread.unpin(),

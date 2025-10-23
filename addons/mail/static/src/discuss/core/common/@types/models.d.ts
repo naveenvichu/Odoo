@@ -9,6 +9,7 @@ declare module "models" {
         channelMembers: ChannelMember[];
     }
     export interface Message {
+        channel_id: DiscussChannel;
         channelMemberHaveSeen: Readonly<ChannelMember[]>;
         hasEveryoneSeen: boolean|undefined;
         hasNewMessageSeparator: boolean;
@@ -39,11 +40,8 @@ declare module "models" {
         allowCalls: Readonly<boolean>;
         allowDescription: Readonly<boolean>;
         allowedToLeaveChannelTypes: Readonly<string[]>;
-        allowedToUnpinChannelTypes: Readonly<string[]>;
         areAllMembersLoaded: Readonly<boolean>;
         avatar_cache_key: string;
-        canLeave: Readonly<boolean>;
-        canUnpin: Readonly<boolean>;
         channel: DiscussChannel;
         channel_member_ids: ChannelMember[];
         channel_name_member_ids: ChannelMember[];
@@ -72,6 +70,7 @@ declare module "models" {
         lastMessageSeenByAllId: undefined|number;
         lastSelfMessageSeenByEveryone: Message;
         leaveChannel: (param0: { force: boolean }) => Promise<void>;
+        leaveChannelProcess: () => Promise<void>;
         markAsFetched: () => Promise<void>;
         markedAsUnread: boolean;
         markingAsRead: boolean;

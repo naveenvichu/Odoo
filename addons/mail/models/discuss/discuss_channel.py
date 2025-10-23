@@ -92,7 +92,13 @@ class DiscussChannel(models.Model):
     call_history_ids = fields.One2many("discuss.call.history", "channel_id")
     is_member = fields.Boolean("Is Member", compute="_compute_is_member", search="_search_is_member", compute_sudo=True)
     # sudo: discuss.channel - sudo for performance, self member can be accessed on accessible channel
-    self_member_id = fields.Many2one("discuss.channel.member", compute="_compute_self_member_id", compute_sudo=True)
+    self_member_id = fields.Many2one(
+        "discuss.channel.member",
+        compute="_compute_self_member_id",
+        search="_search_self_member_id",
+        compute_sudo=True,
+    )
+    self_member_is_pinned = fields.Boolean("Is Pinned", related="self_member_id.is_pinned")
     # sudo: discuss.channel - sudo for performance, invited members can be accessed on accessible channel
     invited_member_ids = fields.One2many("discuss.channel.member", compute="_compute_invited_member_ids", compute_sudo=True)
     member_count = fields.Integer(string="Member Count", compute='_compute_member_count', compute_sudo=True)
@@ -314,6 +320,15 @@ class DiscussChannel(models.Model):
         }
         for channel in self:
             channel.self_member_id = member_by_channel.get(channel)
+
+    def _search_self_member_id(self, operator, operand):
+        if operator == "in":
+            return [("channel_member_ids", "any", [("is_self", "=", True), ("id", "in", operand)])]
+        if operator == "any":
+            return Domain("channel_member_ids", "any", Domain("is_self", "=", True) & ~operand)
+        if operator == "any!":
+            return Domain("channel_member_ids", "any", Domain("is_self", "=", True) & operand)
+        return NotImplemented
 
     @api.depends("channel_member_ids.rtc_inviting_session_id")
     def _compute_invited_member_ids(self):
@@ -1184,15 +1199,9 @@ class DiscussChannel(models.Model):
 
     @api.model
     def _get_channels_as_member(self):
-        # 2 different queries because the 2 sub-queries together with OR are less efficient
-        member_domain = [("channel_type", "in", ("channel", "group")), ("is_member", "=", True)]
-        pinned_member_domain = [
-                ("channel_type", "not in", ("channel", "group")),
-                ("channel_member_ids", "any", [("is_self", "=", True), ("is_pinned", "=", True)]),
-            ]
-        channels = self.env["discuss.channel"].search(member_domain)
-        channels += self.env["discuss.channel"].search(pinned_member_domain)
-        return channels
+        return self.env["discuss.channel"].search_fetch(
+            Domain("channel_member_ids", "any", [("is_self", "=", True), ("is_pinned", "=", True)]),
+        )
 
     def _to_store_defaults(self, target: Store.Target):
         # As the method uses partial recordsets with filtered (that lose the prefetch ids) it is
@@ -1374,12 +1383,12 @@ class DiscussChannel(models.Model):
 
     def channel_pin(self, pinned=False):
         self.ensure_one()
-        member = self.env['discuss.channel.member'].search(
-            [('partner_id', '=', self.env.user.partner_id.id), ('channel_id', '=', self.id), ('is_pinned', '!=', pinned)])
-        if member:
-            member.write({'unpin_dt': False if pinned else fields.Datetime.now()})
+        if pinned:
+            self.self_member_id.last_interest_dt = fields.Datetime.now()
+        else:
+            self.self_member_id.unpin_dt = fields.Datetime.now()
         store = Store(bus_channel=self.env.user)
-        if not pinned:
+        if not self.self_member_id.is_pinned:
             store.add(self, {"close_chat_window": True})
         else:
             store.add(self)
@@ -1461,7 +1470,15 @@ class DiscussChannel(models.Model):
         """Shortcut to add the current user as member of self channels.
         Prefer calling add_members() directly when possible.
         """
-        self._add_members(users=self.env.user)
+        if not self.self_member_id:
+            self._add_members(users=self.env.user)
+        else:
+            self.channel_pin(pinned=True)
+        return {
+            "context": {"active_id": f"discuss.channel_{self.id}"},
+            "tag": "mail.action_discuss",
+            "type": "ir.actions.client",
+        }
 
     @api.model
     def _create_channel(self, name, group_id):
