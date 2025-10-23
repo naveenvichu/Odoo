@@ -8,10 +8,6 @@ from dateutil.relativedelta import relativedelta
 from odoo.addons.hr_holidays.models.hr_leave_accrual_plan_level import _get_selection_days
 
 
-def get_lvl_start_date(start_date, level):
-    return start_date + level.get_start_timedelta()
-
-
 class HrLeaveAccrualPlan(models.Model):
     _name = 'hr.leave.accrual.plan'
     _description = "Accrual Plan"
@@ -180,7 +176,7 @@ class HrLeaveAccrualPlan(models.Model):
                 vals['name'] = self.env._("Unnamed Plan")
         return super().create(vals_list)
 
-    def get_lvls_intervals(self, start_date, sorted_levels=False):
+    def _get_lvls_intervals(self, date_from, sorted_levels=False):
         """
         Returns a list containing intervals extrema of each level.
         The start of the level x is the end date of the previous level.
@@ -192,38 +188,41 @@ class HrLeaveAccrualPlan(models.Model):
             return False
         sorted_levels = sorted_levels or self.level_ids.sorted('sequence')
 
-        intervals = [get_lvl_start_date(start_date, sorted_levels[0])]
+        intervals = [sorted_levels[0]._get_start_date(date_from)]
         if len(sorted_levels) == 1:
             return intervals
 
         if self.transition_mode == 'immediately':
             for i in range(1, len(sorted_levels)):
-                intervals.append(get_lvl_start_date(start_date, sorted_levels[i]))
+                intervals.append(sorted_levels[i]._get_start_date(date_from))
             return intervals
 
         for i in range(1, len(sorted_levels)):
-            expected_lvl_start = get_lvl_start_date(start_date, sorted_levels[i])
+            expected_lvl_start = sorted_levels[i]._get_start_date(date_from)
             current_lvl = sorted_levels[i]
             lvl_start = current_lvl._get_next_date(expected_lvl_start + relativedelta(days=-1))
             intervals.append(lvl_start)
         return intervals
 
-    def get_lvl_last_date(self, start_date, level_idx, lvls_intervals=False, sorted_levels=False):
+    def _get_lvl_last_date(self, date_from, level_idx, lvls_intervals=False, sorted_levels=False):
         self.ensure_one()
-        lvls_intervals = lvls_intervals or self.get_lvls_intervals(start_date, sorted_levels)
+        lvls_intervals = lvls_intervals or self._get_lvls_intervals(date_from, sorted_levels)
         if level_idx == len(lvls_intervals) - 1:
             return False
         return lvls_intervals[level_idx + 1]
 
-    def _get_current_accrual_plan_level_id(self, date, lvls_intervals):
+    def _get_current_accrual_plan_levels(self, date, lvls_intervals) -> dict[str, tuple] | None:
         """
-        Returns a tuple of tuples (lvl, idx) containing the levels we are currently in depending on "date" arg
-        It can return up to 2 tuples (on level transition).
-        Return example: ((level3, idx), (level4, idx)])
+        Returns a dict of tuples (lvl, idx) containing the level(s) we are currently in depending on `date` parameter.
+        It can return up to 2 entries (during level transition), "current_level" and "next_level" (optional).
+        Return example:  {
+            "current_level": (lvl3, lvl3_idx),
+            "next_level": (lvl4, lvl4_idx), ("next_level" is an optional entry)
+        }
         """
         self.ensure_one()
         if not self.level_ids:
-            return False
+            return None
 
         sorted_levels = self.level_ids.sorted('sequence')
         current_level = False
@@ -236,12 +235,12 @@ class HrLeaveAccrualPlan(models.Model):
                 current_lvl_start = lvl_start
 
         if not current_level:
-            return False
+            return None
 
         if current_level_idx > 0 and date == current_lvl_start:
-            return (
-                (sorted_levels[current_level_idx - 1], current_level_idx - 1),
-                (sorted_levels[current_level_idx], current_level_idx)
-            )
+            return {
+                "current_level": (sorted_levels[current_level_idx - 1], current_level_idx - 1),
+                "next_level": (sorted_levels[current_level_idx], current_level_idx),
+            }
 
-        return ((sorted_levels[current_level_idx], current_level_idx),)
+        return {"current_level": (sorted_levels[current_level_idx], current_level_idx)}

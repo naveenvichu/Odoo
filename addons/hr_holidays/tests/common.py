@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from odoo import Command
+from odoo import Command, fields
 from odoo.addons.mail.tests.common import mail_new_test_user
 from odoo.tests import common
 from odoo.tests.common import TransactionCase
@@ -101,6 +101,17 @@ class TestHrHolidaysCommon(common.TransactionCase):
         cls.rd_dept.write({'manager_id': cls.employee_hruser_id})
         cls.hours_per_day = cls.employee_emp.resource_id.calendar_id.hours_per_day or 8
 
+    def assert_virtual_leaves_equal(self, leave_type, value, employee, date=None, digits=False):
+        allocation_data = leave_type.get_allocation_data(employee, date)
+        if not date:
+            date = fields.Date.today()
+        if digits:
+            self.assertAlmostEqual(allocation_data[employee][0][1]['virtual_remaining_leaves'], value,
+                digits, f"Virtual leaves for date '{date}' are incorrect.")
+        else:
+            self.assertEqual(allocation_data[employee][0][1]['virtual_remaining_leaves'],
+                value, f"Virtual leaves for date '{date}' are incorrect.")
+
 
 class TestHolidayContract(TransactionCase):
 
@@ -181,14 +192,3 @@ class TestHolidayContract(TransactionCase):
             'request_date_to': date_to or Datetime.today(),
             'request_date_from': date_from or Datetime.today(),
         })
-
-
-def assert_virtual_leaves_equal(test, date, allocation, leave_type, value, employee, digits=False):
-    allocation._update_accrual()
-    allocation_data = leave_type.get_allocation_data(employee)
-    if digits:
-        test.assertAlmostEqual(allocation_data[employee][0][1]['virtual_remaining_leaves'], value,
-            digits, f"Virtual leaves for date '{date}' are incorrect.")
-    else:
-        test.assertEqual(allocation_data[employee][0][1]['virtual_remaining_leaves'], value,
-            f"Virtual leaves for date '{date}' are incorrect.")

@@ -10,7 +10,7 @@ from odoo.tests import tagged, Form
 from odoo.exceptions import ValidationError
 from odoo.tools import mute_logger
 
-from odoo.addons.hr_holidays.tests.common import TestHrHolidaysCommon, assert_virtual_leaves_equal
+from odoo.addons.hr_holidays.tests.common import TestHrHolidaysCommon
 
 
 @tagged('post_install', '-at_install', 'accruals')
@@ -892,7 +892,7 @@ class TestAccrualAllocations(TestHrHolidaysCommon):
             allocation.action_approve()
             next_date = datetime.date.today() + relativedelta(days=11)
             second_level = self.env['hr.leave.accrual.level'].search([('accrual_plan_id', '=', accrual_plan.id), ('start_count', '=', 10)])
-            self.assertEqual(allocation.get_current_accrual_plan_level_id(next_date)[0], second_level, 'The second level should be selected')
+            self.assertEqual(allocation._get_current_accrual_plan_level_idx(next_date)[0], second_level, 'The second level should be selected')
 
     def test_accrual_transition_after_period(self):
         with freeze_time("2025-07-08"):
@@ -933,12 +933,12 @@ class TestAccrualAllocations(TestHrHolidaysCommon):
             # ===> 2025-07-18 is a Friday, therefore the second level will start on 2025-07-21 (next Monday)
             # "2025-07-19" still belongs to the first level
             first_level = self.env['hr.leave.accrual.level'].search([('accrual_plan_id', '=', accrual_plan.id), ('start_count', '=', 1)])
-            current_lvl, _ = allocation.get_current_accrual_plan_level_id(datetime.date(2025, 7, 19))
+            current_lvl, _ = allocation._get_current_accrual_plan_level_idx(datetime.date(2025, 7, 19))
             self.assertEqual(current_lvl, first_level, 'The first level should be selected')
 
             # "2025-07-21" belongs to the second level
             second_level = self.env['hr.leave.accrual.level'].search([('accrual_plan_id', '=', accrual_plan.id), ('start_count', '=', 10)])
-            current_lvl, _ = allocation.get_current_accrual_plan_level_id(datetime.date(2025, 7, 21))
+            current_lvl, _ = allocation._get_current_accrual_plan_level_idx(datetime.date(2025, 7, 21))
             self.assertEqual(current_lvl, second_level, 'The second level should be selected')
 
     def test_unused_accrual_lost(self):
@@ -2092,8 +2092,7 @@ class TestAccrualAllocations(TestHrHolidaysCommon):
                 'allocation_type': 'accrual',
             })
             allocation.action_approve()
-            with freeze_time("2024-02-01"):
-                assert_virtual_leaves_equal(self, "2024-02-01", allocation, leave_type, 2, self.employee_emp)
+            self.assert_virtual_leaves_equal(leave_type, 2, self.employee_emp, date="2024-02-01")
 
     def test_added_type_during_onchange(self):
         """
@@ -4108,7 +4107,8 @@ class TestAccrualAllocations(TestHrHolidaysCommon):
             })
             allocation.action_approve()
         with freeze_time('2024-01-09'):
-            assert_virtual_leaves_equal(self, '2024-01-09', allocation, leave_type_day, 1, self.employee_emp)
+            allocation._update_accrual()
+            self.assert_virtual_leaves_equal('2024-01-09', leave_type_day, 1, self.employee_emp)
 
     def test_accrual_allocation_data_with_different_units_half_day(self):
         '''
@@ -4148,7 +4148,8 @@ class TestAccrualAllocations(TestHrHolidaysCommon):
             })
             allocation.action_approve()
         with freeze_time('2024-01-09'):
-            assert_virtual_leaves_equal(self, '2024-01-09', allocation, leave_type_day, 1, self.employee_emp)
+            allocation._update_accrual()
+            self.assert_virtual_leaves_equal('2024-01-09', leave_type_day, 1, self.employee_emp)
 
     def test_accrual_allocation_data_with_different_units_and_used_days(self):
         '''
@@ -4197,7 +4198,8 @@ class TestAccrualAllocations(TestHrHolidaysCommon):
                 'request_date_to': '2024-01-05',
             })
             leave.action_approve()
-            assert_virtual_leaves_equal(self, '2024-01-17', allocation, leave_type_day, 1, self.employee_emp)
+            allocation._update_accrual()
+            self.assert_virtual_leaves_equal('2024-01-17', leave_type_day, 1, self.employee_emp)
 
     def test_accrual_allocation_with_monthly_31st_milestone(self):
         '''
@@ -4333,4 +4335,5 @@ class TestAccrualAllocations(TestHrHolidaysCommon):
 
         for test_date, remaining_leaves in assertions:
             with freeze_time(test_date):
-                assert_virtual_leaves_equal(self, test_date, allocation, leave_type, remaining_leaves, self.employee_emp)
+                allocation._update_accrual()
+                self.assert_virtual_leaves_equal(test_date, leave_type, remaining_leaves, self.employee_emp)

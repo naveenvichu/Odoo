@@ -371,5 +371,5 @@ class HrLeaveAccrualLevel(models.Model):
     def action_save_new(self):
         return self.accrual_plan_id.action_create_accrual_plan_level()
 
-    def get_start_timedelta(self):
-        return get_timedelta(self.start_count, self.start_type)
+    def _get_start_date(self, date_from):
+        return date_from + get_timedelta(self.start_count, self.start_type)

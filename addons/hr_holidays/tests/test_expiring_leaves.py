@@ -9,7 +9,7 @@ from odoo.tests.common import tagged
 from odoo.tests.common import users
 from odoo.tests import Form
 
-from odoo.addons.hr_holidays.tests.common import TestHrHolidaysCommon, assert_virtual_leaves_equal
+from odoo.addons.hr_holidays.tests.common import TestHrHolidaysCommon
 
 
 @tagged('post_install', '-at_install', 'carryover_expiring_leaves')
@@ -112,7 +112,7 @@ class TestExpiringLeaves(HttpCase, TestHrHolidaysCommon):
 
         # Assert the date of expiration
         self.assertEqual(allocation_data[logged_in_emp][0][1]['closest_allocation_expire'],
-                    allocation.get_next_carryover_date(target_date).strftime('%m/%d/%Y'),
+                    allocation._get_next_carryover_date(target_date).strftime('%m/%d/%Y'),
                     "The expiration date should match the carryover date")
 
         # Assert the number of expiring leaves
@@ -186,7 +186,7 @@ class TestExpiringLeaves(HttpCase, TestHrHolidaysCommon):
 
         # Assert the date of expiration
         self.assertEqual(allocation_data[logged_in_emp][0][1]['closest_allocation_expire'],
-                    allocation.get_next_carryover_date(target_date).strftime('%m/%d/%Y'),
+                    allocation._get_next_carryover_date(target_date).strftime('%m/%d/%Y'),
                     "The expiration date should match the carryover date")
 
         # Assert the number of expiring leaves
@@ -301,7 +301,7 @@ class TestExpiringLeaves(HttpCase, TestHrHolidaysCommon):
 
         # Assert the date of expiration
         self.assertEqual(allocation_data[logged_in_emp][0][1]['closest_allocation_expire'],
-                    allocation_with_carryover.get_next_carryover_date(target_date).strftime('%m/%d/%Y'),
+                    allocation_with_carryover._get_next_carryover_date(target_date).strftime('%m/%d/%Y'),
                     "The expiration date should match the carryover date")
 
         # Assert the number of expiring leaves
@@ -370,7 +370,7 @@ class TestExpiringLeaves(HttpCase, TestHrHolidaysCommon):
 
         # Assert the date of expiration
         self.assertEqual(allocation_data[logged_in_emp][0][1]['closest_allocation_expire'],
-                    allocation.get_next_carryover_date(target_date).strftime('%m/%d/%Y'),
+                    allocation._get_next_carryover_date(target_date).strftime('%m/%d/%Y'),
                     "The expiration date should match the carryover date")
 
         # Assert the number of expiring leaves
@@ -587,7 +587,7 @@ class TestExpiringLeaves(HttpCase, TestHrHolidaysCommon):
 
         # Assert the date of expiration
         self.assertEqual(allocation_data[logged_in_emp][0][1]['closest_allocation_expire'],
-                    allocation.get_next_carryover_date(target_date).strftime('%m/%d/%Y'),
+                    allocation._get_next_carryover_date(target_date).strftime('%m/%d/%Y'),
                     "The expiration date should match the carryover date")
 
         # Assert the number of expiring leaves
@@ -662,7 +662,7 @@ class TestExpiringLeaves(HttpCase, TestHrHolidaysCommon):
 
         # Assert the date of expiration
         self.assertEqual(allocation_data[logged_in_emp][0][1]['closest_allocation_expire'],
-                    allocation.get_next_carryover_date(target_date).strftime('%m/%d/%Y'),
+                    allocation._get_next_carryover_date(target_date).strftime('%m/%d/%Y'),
                     "The expiration date should match the carryover date")
 
         # Assert the number of expiring leaves
@@ -671,7 +671,7 @@ class TestExpiringLeaves(HttpCase, TestHrHolidaysCommon):
                          "All the remaining days of the allocation will expire")
 
         # Days between the target date and the expiration date (accrual_plan's carryover date)
-        working_days_equivalent_needed = (allocation.get_next_carryover_date(target_date) - target_date).days + 1
+        working_days_equivalent_needed = (allocation._get_next_carryover_date(target_date) - target_date).days + 1
 
         # Assert the closest allocation duration (number of working days equivalent (8 hours/day) remaining before the allocation expires)
         self.assertEqual(round(allocation_data[logged_in_emp][0][1]['closest_allocation_duration']), working_days_equivalent_needed,
@@ -903,7 +903,8 @@ class TestExpiringLeaves(HttpCase, TestHrHolidaysCommon):
 
         for test_date, remaining_leaves in assertions:
             with freeze_time(test_date):
-                assert_virtual_leaves_equal(self, test_date, allocation, leave_type_day, remaining_leaves, self.employee_emp)
+                allocation._update_accrual()
+                self.assert_virtual_leaves_equal(self, test_date, leave_type_day, remaining_leaves, self.employee_emp)
 
     def test_accrual_plan_start_carryover_first_period_expired(self):
         """
@@ -927,7 +928,8 @@ class TestExpiringLeaves(HttpCase, TestHrHolidaysCommon):
         ]
         for test_date, remaining_leaves in assertions:
             with freeze_time(test_date):
-                assert_virtual_leaves_equal(self, test_date, allocation, leave_type_day, remaining_leaves, self.employee_emp)
+                allocation._update_accrual()
+                self.assert_virtual_leaves_equal(self, test_date, leave_type_day, remaining_leaves, self.employee_emp)
 
     def test_accrual_plan_start_carryover_before_cron_run(self):
         """
@@ -956,7 +958,8 @@ class TestExpiringLeaves(HttpCase, TestHrHolidaysCommon):
         for test_date, remaining_leaves, *rest in assertions:
             with freeze_time(test_date):
                 if not rest:
-                    assert_virtual_leaves_equal(self, test_date, allocation, leave_type_day, remaining_leaves, self.employee_emp)
+                    allocation._update_accrual()
+                    self.assert_virtual_leaves_equal(self, test_date, leave_type_day, remaining_leaves, self.employee_emp)
                 else:
                     # Don't call _update_accrual for last period to simulate cron hasn't been run
                     # (It's being called in the 'assert_virtual_leaves_equal' function)

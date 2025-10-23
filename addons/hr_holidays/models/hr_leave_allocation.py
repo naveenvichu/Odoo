@@ -7,11 +7,11 @@ from dateutil.relativedelta import relativedelta
 
 from odoo import api, fields, models, _
 from odoo.tools import format_date
+from odoo.fields import Domain
 
 from odoo.addons.hr_holidays.models.hr_leave import get_employee_from_context
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools.float_utils import float_round
-from odoo.addons.hr_holidays.models.hr_leave_accrual_plan import get_lvl_start_date
 
 
 class HrLeaveAllocation(models.Model):
@@ -306,7 +306,7 @@ class HrLeaveAllocation(models.Model):
         for allocation in self:
             allocation.type_request_unit = allocation._get_request_unit()
 
-    def get_next_carryover_date(self, date_from, date_from_included=True):
+    def _get_next_carryover_date(self, date_from, date_from_included=True):
         """
         Returns the next carry-over date, date_from included or not
         """
@@ -359,38 +359,40 @@ class HrLeaveAllocation(models.Model):
         self.ensure_one()
         return self.accrual_plan_id.accrued_gain_time == 'end'
 
-    def _get_current_accrual_plan_level_id(self, date, lvl_intervals=False):
+    def _get_current_accrual_plan_levels(self, date, lvl_intervals=False):
+        """ Wrapper for `accrual_plan_id._get_current_accrual_plan_levels` """
         self.ensure_one()
         if not self.accrual_plan_id:
             return False
         if not lvl_intervals:
-            lvl_intervals = self.accrual_plan_id.get_lvls_intervals(self.date_from)
-        return self.accrual_plan_id._get_current_accrual_plan_level_id(date, lvl_intervals)
+            lvl_intervals = self.accrual_plan_id._get_lvls_intervals(self.date_from)
+        return self.accrual_plan_id._get_current_accrual_plan_levels(date, lvl_intervals)
 
-    def get_current_accrual_plan_level_id(self, date, lvl_intervals=False):
+    def _get_current_accrual_plan_level_idx(self, date, lvl_intervals=False):
+        """ Returns (current_level, index) without considering level transition """
         self.ensure_one()
-        plan_level_id = self._get_current_accrual_plan_level_id(date, lvl_intervals)
-        if not plan_level_id:
-            return (False, False)
-        return plan_level_id[-1]
+        plan_levels = self._get_current_accrual_plan_levels(date, lvl_intervals)
+        if not plan_levels:
+            return None
+        return plan_levels["next_level"] if "next_level" in plan_levels else plan_levels["current_level"]
 
     def _get_current_accrual_plan_level_id_for_accrual(self, date, lvl_intervals=False):
-        """
-        Unlike "get_current_accrual_plan_level_id", this method will return the current level considering the level transition.
-        For example, during level transition, if the accrued_gain_time is "end", then we want to get the previous plan level as
+        """ Unlike `get_current_accrual_plan_level`, this method will return the current level considering the level transition.
+        For example, during level transition, if the `accrued_gain_time` is "end", then we want to get the previous plan level as
         we need to compute number_of_days, expiring_days, ... depending on the previous level policy.
-
-        Returns (current_level, current_level_idx), (accrual_level, accrual_level_idx)
-        Where (current_level, current_level_idx) would be the same return as "get_current_accrual_plan_level_id"
-        And (accrual_level, accrual_level_idx) is the current level considering level transition
+        Returns a dict with the following entries:
+        - "current_level": (current_level, current_level_idx)     -> Return of `_get_current_accrual_plan_level`
+        - "accrual_level": (accrual_level, accrual_level_idx)     -> Current level considering level transition
         """
         self.ensure_one()
-        plan_level_id = self._get_current_accrual_plan_level_id(date, lvl_intervals)
-        if not plan_level_id:
-            return (False, False)
-        if len(plan_level_id) == 2 and self._is_accrued_gain_end():
-            return plan_level_id[-1], plan_level_id[0]
-        return plan_level_id[-1], plan_level_id[-1]
+        plan_levels = self._get_current_accrual_plan_levels(date, lvl_intervals)
+        if not plan_levels:
+            return None
+        if "next_level" in plan_levels:
+            if self._is_accrued_gain_end():
+                return {"current_level": plan_levels["next_level"], "accrual_level": plan_levels["current_level"]}
+            return {"current_level": plan_levels["next_level"], "accrual_level": plan_levels["next_level"]}
+        return {"current_level": plan_levels["current_level"], "accrual_level": plan_levels["current_level"]}
 
     def _get_accrual_plan_level_work_entry_prorata(self, level, start_period, start_date, end_period, end_date):
         self.ensure_one()
@@ -490,12 +492,10 @@ class HrLeaveAllocation(models.Model):
         self._update_carryover_expiration_date(carryover_date, current_level)
 
     def _process_accrual_start(self, current_level, next_accrual, leaves_taken):
-        """
-        Process accrual based on self.nextcall when accrued_gain_time is "start"
-        """
+        """ Process accrual based on self.nextcall when accrued_gain_time is "start" """
         self.ensure_one()
         period_start = current_level._get_previous_date(self.nextcall)
-        current_lvl_start_date = get_lvl_start_date(self.date_from, current_level)
+        current_lvl_start_date = current_level._get_start_date(self.date_from)
         if self.nextcall == period_start or self.nextcall == current_lvl_start_date:
             accrual_start_date = self.nextcall
             accrual_end_date = next_accrual
@@ -507,12 +507,10 @@ class HrLeaveAllocation(models.Model):
                 period_end, accrual_start_date, accrual_end_date)
 
     def _process_accrual_end(self, current_level, current_level_idx, lvl_intervals, first_level_start_date, leaves_taken):
-        """
-        Process accrual based on self.nextcall when accrued_gain_time is "end"
-        """
+        """ Process accrual based on self.nextcall when accrued_gain_time is "end" """
         self.ensure_one()
         period_end = current_level._get_next_date(self.lastcall)
-        current_level_last_date = self.accrual_plan_id.get_lvl_last_date(self.date_from, current_level_idx, lvl_intervals)
+        current_level_last_date = self.accrual_plan_id._get_lvl_last_date(self.date_from, current_level_idx, lvl_intervals)
         if self.nextcall == period_end or self.nextcall == current_level_last_date:
             accrual_start_date = self.last_accrual or first_level_start_date
             accrual_end_date = self.nextcall
@@ -539,11 +537,11 @@ class HrLeaveAllocation(models.Model):
 
         nextcall = first_level._get_next_date(self.lastcall)
         if first_level.can_be_carryover:
-            carryover_date = self.get_next_carryover_date(self.lastcall)
+            carryover_date = self._get_next_carryover_date(self.lastcall)
             nextcall = min(carryover_date, nextcall)
 
         if len(level_ids) > 1:
-            second_level_start_date = self.accrual_plan_id.get_lvl_last_date(self.date_from, 0)
+            second_level_start_date = self.accrual_plan_id._get_lvl_last_date(self.date_from, 0)
             nextcall = min(second_level_start_date, nextcall)
 
         self.nextcall = nextcall
@@ -566,7 +564,7 @@ class HrLeaveAllocation(models.Model):
             leaves_taken = allocation._get_leaves_taken_days()
 
             first_level = level_ids[0]
-            first_level_start_date = get_lvl_start_date(allocation.date_from, first_level)
+            first_level_start_date = first_level._get_start_date(allocation.date_from)
 
             if date_to < first_level_start_date:
                 return
@@ -579,25 +577,25 @@ class HrLeaveAllocation(models.Model):
                 if log:
                     allocation._message_log(body=first_allocation)
 
-            lvl_intervals = allocation.accrual_plan_id.get_lvls_intervals(allocation.date_from, level_ids)
+            lvl_intervals = allocation.accrual_plan_id._get_lvls_intervals(allocation.date_from, level_ids)
             while allocation.nextcall <= date_to:
-                (current_level, current_level_idx), (accrual_level, accrual_level_idx) = \
-                    allocation._get_current_accrual_plan_level_id_for_accrual(allocation.nextcall, lvl_intervals)
-                if not current_level:
+                plan_levels = allocation._get_current_accrual_plan_level_id_for_accrual(allocation.nextcall, lvl_intervals)
+                if not plan_levels:
                     break
 
+                (current_level, current_level_idx), (accrual_level, accrual_level_idx) = plan_levels["current_level"], plan_levels["accrual_level"]
                 nextcall = current_level._get_next_date(allocation.nextcall)
 
                 # There are 3 cases where nextcall could be closer than the normal period:
                 # 1. Passing from one level to another
-                current_level_last_date = allocation.accrual_plan_id.get_lvl_last_date(allocation.date_from, current_level_idx, lvl_intervals)
+                current_level_last_date = allocation.accrual_plan_id._get_lvl_last_date(allocation.date_from, current_level_idx, lvl_intervals)
                 if current_level_last_date and allocation.nextcall != current_level_last_date:
                     nextcall = min(nextcall, current_level_last_date)
 
                 next_accrual = nextcall
                 carryover_date = False
                 if current_level.can_be_carryover:
-                    carryover_date = allocation.get_next_carryover_date(allocation.nextcall)
+                    carryover_date = allocation._get_next_carryover_date(allocation.nextcall)
                     # 2. On carry-over date
                     if allocation.nextcall < carryover_date:
                         nextcall = min(nextcall, carryover_date)
@@ -634,13 +632,14 @@ class HrLeaveAllocation(models.Model):
         necessary.
         """
         today = datetime.combine(fields.Date.today(), time(0, 0, 0))
-        allocations = self.search((
-            ('allocation_type', '=', 'accrual'),
-            ('state', '=', 'validate'),
-            ('accrual_plan_id', '!=', False),
-            ('employee_id', 'in', employee_ids) if employee_ids else ('employee_id', '!=', False),
-            '|', ('date_to', '=', False), ('date_to', '>=', fields.Datetime.now()),
-            '|', ('nextcall', '=', False), ('nextcall', '<=', today)))
+        allocations = self.search(Domain.AND([
+            Domain('allocation_type', '=', 'accrual'),
+            Domain('state', '=', 'validate'),
+            Domain('accrual_plan_id', '!=', False),
+            Domain('employee_id', 'in', employee_ids) if employee_ids else Domain('employee_id', '!=', False),
+            Domain.OR([Domain('date_to', '=', False), Domain('date_to', '>=', fields.Datetime.now())]),
+            Domain.OR([Domain('nextcall', '=', False), Domain('nextcall', '<=', today)]),
+        ]))
         allocations._process_accrual_plans()
 
     def _get_future_leaves_on(self, accrual_date):

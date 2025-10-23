@@ -490,9 +490,6 @@ class HrLeaveType(models.Model):
         return []
 
     def get_allocation_data(self, employees, target_date=None, update_accrual=False):
-        """
-        :param target_date: for test purpose only
-        """
         allocation_data = defaultdict(list)
         target_today = False
         if target_date and isinstance(target_date, str):
@@ -641,11 +638,12 @@ class HrLeaveType(models.Model):
         for allocation in allocations:
             expiration_date = allocation.date_to
 
-            accrual_plan_level, _ = allocation.sudo().get_current_accrual_plan_level_id(target_date)
+            accrual_plan_level_idx = allocation.sudo()._get_current_accrual_plan_level_idx(target_date)
             carryover_date = False
-            if accrual_plan_level and (accrual_plan_level.action_with_unused_accruals == 'lost'
-            or accrual_plan_level.carryover_options == 'limited'):
-                carryover_date = allocation.sudo().get_next_carryover_date(target_date, date_from_included=False)
+            if accrual_plan_level_idx:
+                accrual_plan_level = accrual_plan_level_idx[0]
+                if accrual_plan_level.action_with_unused_accruals == 'lost' or accrual_plan_level.carryover_options == 'limited':
+                    carryover_date = allocation.sudo()._get_next_carryover_date(target_date, date_from_included=False)
 
             carried_over_days_expiration_date = carried_over_days_expiration_data[allocation]['expiration_date']
 
@@ -667,7 +665,7 @@ class HrLeaveType(models.Model):
                 if expiration_date and expiration_date == closest_expiration_date:
                     expiring_leaves_count += remaining_leaves[allocation]['virtual_remaining_leaves']
                 elif carryover_date and carryover_date == closest_expiration_date:
-                    accrual_plan_level, _ = allocation.sudo().get_current_accrual_plan_level_id(target_date)
+                    accrual_plan_level, _ = allocation.sudo()._get_current_accrual_plan_level_idx(target_date)
                     expiring_leaves_count += max(0, remaining_leaves[allocation]['virtual_remaining_leaves'] - accrual_plan_level.postpone_max_days)
                 elif carried_over_days_expiration_date and carried_over_days_expiration_date == closest_expiration_date:
                     expiring_leaves_count += carried_over_days_expiration_data[allocation]['no_expiring_days']
