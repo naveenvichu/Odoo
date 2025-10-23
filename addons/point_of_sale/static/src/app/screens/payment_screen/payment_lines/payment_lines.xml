@@ -30,7 +30,7 @@
                 </div>
 
                 <!-- Payment Status -->
-                <div t-if="line.payment_status and line.isSelected()" class="paymentline paymentline_status">
+                <div t-if="line.isSelected()" class="paymentline paymentline_status">
                     <t t-if="line.payment_status == 'pending'">
                         <div class="paymentline_status_title">
                             Payment request pending
@@ -96,6 +96,7 @@
                                 <i class="fa fa-circle-o-notch fa-spin" role="img" />
                             </div>
                         </div>
+                        <div class="paymentline_status_actions" />
                     </t>
 
                     <t t-elif="line.payment_status == 'reversing'">
@@ -105,14 +106,15 @@
                                 <i class="fa fa-circle-o-notch fa-spin" role="img" />
                             </div>
                         </div>
+                        <div class="paymentline_status_actions" />
                     </t>
 
                     <t t-elif="line.payment_status == 'done'">
                         <div class="paymentline_status_title">
                             <t t-esc="this.props.isRefundOrder ? 'Refund Successful': 'Payment Successful'"/>
                         </div>
-                        <div t-if="line.can_be_reversed" class="paymentline_status_actions">
-                            <button class="btn btn-warning send_payment_reversal" title="Reverse Payment" t-on-click="() => this.props.sendPaymentReverse(line)">
+                        <div class="paymentline_status_actions">
+                            <button t-if="line.can_be_reversed" class="btn btn-warning send_payment_reversal" title="Reverse Payment" t-on-click="() => this.props.sendPaymentReverse(line)">
                                 Reverse
                             </button>
                         </div>
@@ -121,6 +123,18 @@
                     <t t-elif="line.payment_status == 'reversed'">
                         <div class="paymentline_status_title">
                             Payment reversed
+                        </div>
+                        <div class="paymentline_status_actions" />
+                    </t>
+
+                    <t t-elif="!line.payment_status and props.isRefundOrder and line.payment_interface">
+                        <div class="paymentline_status_title">
+                            Refund available
+                        </div>
+                        <div class="paymentline_status_actions">
+                            <button class="btn btn-primary send_refund_request" title="Send Refund Request" t-on-click="() => this.props.sendPaymentRequest(line)">
+                                Refund
+                            </button>
                         </div>
                     </t>
                 </div>
