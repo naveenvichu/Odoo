@@ -21,6 +21,7 @@ export class BuilderRow extends Component {
         level: { type: Number, optional: true },
         expand: { type: Boolean, optional: true },
         initialExpandAnim: { type: Boolean, optional: true },
+        initialExpandAnimLong: { type: Boolean, optional: true },
         extraLabelClass: { type: String, optional: true },
         observeCollapseContent: { type: Boolean, optional: true },
         disabled: { type: Boolean, optional: true },
@@ -51,6 +52,10 @@ export class BuilderRow extends Component {
                 setTimeout(() => {
                     this.toggleCollapseContent();
                 }, 150);
+            } else if (this.props.initialExpandAnimLong) {
+                setTimeout(() => {
+                    this.toggleCollapseContent();
+                }, 600);
             }
         });
 

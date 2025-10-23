@@ -3,7 +3,7 @@
 
 <t t-name="website.ThemeShadowOption">
     <BuilderContext preview="false" action="'customizeWebsiteVariable'">
-        <BuilderRow label.translate="Normal" tooltip.translate="Offset (X,Y)">
+        <BuilderRow label.translate="Normal" initialExpandAnimLong="shadowSizeToShow === 'shadow'" tooltip.translate="Offset (X,Y)">
             <BuilderNumberInput actionParam="'box-shadow-offset-x'" unit="'px'" saveUnit="'rem'"/>
             <BuilderNumberInput actionParam="'box-shadow-offset-y'" unit="'px'" saveUnit="'rem'"/>
             <t t-set-slot="collapse">
@@ -18,7 +18,7 @@
                 </BuilderRow>
             </t>
         </BuilderRow>
-        <BuilderRow label.translate="Small" tooltip.translate="Offset (X,Y)">
+        <BuilderRow label.translate="Small" initialExpandAnimLong="shadowSizeToShow === 'shadow-sm'" tooltip.translate="Offset (X,Y)">
             <BuilderNumberInput actionParam="'box-shadow-sm-offset-x'" unit="'px'" saveUnit="'rem'"/>
             <BuilderNumberInput actionParam="'box-shadow-sm-offset-y'" unit="'px'" saveUnit="'rem'"/>
             <t t-set-slot="collapse">
@@ -33,7 +33,7 @@
                 </BuilderRow>
             </t>
         </BuilderRow>
-        <BuilderRow label.translate="Large" tooltip.translate="Offset (X,Y)">
+        <BuilderRow label.translate="Large" initialExpandAnimLong="shadowSizeToShow === 'shadow-lg'" tooltip.translate="Offset (X,Y)">
             <BuilderNumberInput actionParam="'box-shadow-lg-offset-x'" unit="'px'" saveUnit="'rem'"/>
             <BuilderNumberInput actionParam="'box-shadow-lg-offset-y'" unit="'px'" saveUnit="'rem'"/>
             <t t-set-slot="collapse">
