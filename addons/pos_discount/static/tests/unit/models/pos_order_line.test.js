@@ -1,6 +1,5 @@
 import { expect, test } from "@odoo/hoot";
 import { setupPosEnv } from "@point_of_sale/../tests/unit/utils";
-import { applyDiscount } from "../utils";
 import { definePosModels } from "@point_of_sale/../tests/unit/data/generate_model_definitions";
 
 definePosModels();
@@ -16,7 +15,7 @@ test("isDiscountLine", async () => {
         },
         order
     );
-    await applyDiscount(10);
+    await store.applyDiscount(10);
     const orderline = order.getSelectedOrderline();
     expect(Math.abs(orderline.price_subtotal_incl).toString()).toBe(
         ((order.amount_total + order.amount_tax) * 0.1).toPrecision(2)
