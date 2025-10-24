@@ -207,3 +207,22 @@ test("Test taxes after fiscal position", async () => {
     const lineValues = orderLine.prepareBaseLineForTaxesComputationExtraValues();
     expect(lineValues.tax_ids.length).toBe(0);
 });
+
+test("isDiscountLine", async () => {
+    const store = await setupPosEnv();
+    const order = store.addNewOrder();
+    const product1 = store.models["product.template"].get(5);
+    await store.addLineToOrder(
+        {
+            product_tmpl_id: product1,
+            qty: 1,
+        },
+        order
+    );
+    await store.applyDiscount(10);
+    const orderline = order.getSelectedOrderline();
+    expect(Math.abs(orderline.price_subtotal_incl).toString()).toBe(
+        ((order.amount_total + order.amount_tax) * 0.1).toPrecision(2)
+    );
+    expect(orderline.isDiscountLine).toBe(true);
+});
