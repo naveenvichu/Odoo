@@ -1,16 +1,37 @@
 import { Plugin } from "@html_editor/plugin";
-import { Operation } from "./operation";
 import { useComponent } from "@odoo/owl";
+import { _t } from "@web/core/l10n/translation";
+import { Operation } from "./operation";
 
 /** @typedef {import("./operation").OperationParams} OperationParams */
 
 export class OperationPlugin extends Plugin {
     static id = "operation";
     static dependencies = ["history"];
-    static shared = ["next"];
+    static shared = ["next", "hasTimedOut"];
 
     setup() {
-        this.operation = new Operation(this.document);
+        const beforeAction = () => this.dependencies.history.makeSavePoint();
+        const onTimeout = (rollback) => {
+            rollback();
+
+            this.services.notification.add(_t("A technical issue occured, please retry later"), {
+                type: "danger",
+                sticky: true,
+                buttons: [
+                    {
+                        name: _t("Discard"),
+                        onClick: async () => {
+                            if (this.config.closeEditor) {
+                                await this.config.closeEditor();
+                            }
+                        },
+                    },
+                ],
+            });
+        };
+
+        this.operation = new Operation(this.document, beforeAction, onTimeout);
     }
 
     /**
@@ -22,6 +43,10 @@ export class OperationPlugin extends Plugin {
      */
     next(fn, params) {
         return this.operation.next(fn, params);
+    }
+
+    hasTimedOut() {
+        return this.operation.hasTimedOut();
     }
 }
 
