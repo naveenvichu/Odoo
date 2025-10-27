@@ -237,13 +237,14 @@ export class OrderSummary extends Component {
                 if (val === "remove") {
                     this.currentOrder.removeOrderline(selectedLine);
                 } else {
+                    selectedLine.combo_line_ids?.forEach((line) => {
+                        const perUnit = line.qty / selectedLine.qty || 1;
+                        line.setQuantity(val * perUnit, true);
+                    });
                     const result = selectedLine.setQuantity(
                         val,
                         Boolean(selectedLine.combo_line_ids?.length)
                     );
-                    for (const line of selectedLine.combo_line_ids) {
-                        line.setQuantity(val, true);
-                    }
                     if (result !== true) {
                         this.dialog.add(AlertDialog, result);
                         this.numberBuffer.reset();
