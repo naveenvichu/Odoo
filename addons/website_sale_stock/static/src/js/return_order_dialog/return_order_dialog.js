@@ -7,6 +7,7 @@ import { _t } from '@web/core/l10n/translation';
 import { rpc } from '@web/core/network/rpc';
 import { session } from '@web/session';
 import { QuantityButtons } from '@sale/js/quantity_buttons/quantity_buttons';
+import { download } from '@web/core/network/download';
 
 export class ReturnOrderDialog extends Component {
     static components = { Dialog, QuantityButtons };
@@ -69,7 +70,6 @@ export class ReturnOrderDialog extends Component {
             });
             return;
         }
-        console.log(session)
         const companyDetails = await this.orm.call(
             'res.company', 'get_detailed_address', [session.website_company_id]
         );
@@ -82,10 +82,15 @@ ${companyDetails}`),
             confirmLabel: _t("Download Label"),
             cancelLabel: _t("Close"),
             confirm: async () => {
-                // debugger
+                debugger
+                await download({
+                    url: 'return_order/download_label',
+                    data: {
+                        product_details: JSON.stringify(this.state.products),
+                    },
+                });
             },
-            cancel: () => {
-            },
+            cancel: () => {},
         });
     }
 

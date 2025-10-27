@@ -1,5 +1,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
+import json
+
 from odoo.exceptions import AccessError, MissingError
 from odoo.http import request, route
 
@@ -77,6 +79,7 @@ class CustomerPortal(sale_portal.CustomerPortal):
                 ):
                     line_vals = {
                         **line_vals,
+                        'delivery_id': picking.id,
                         'delivery_name': picking.name,
                         'delivered_qty': move.quantity,
                         'lot_name': ', '.join(move.lot_ids.mapped('name')) if move.lot_ids else False,
@@ -84,3 +87,17 @@ class CustomerPortal(sale_portal.CustomerPortal):
                     result['products'].append(line_vals)
 
         return result
+    
+    @route('/my/orders/return_order/download_label', type='http', auth="user")
+    def return_order_dowload_label(self, product_details='', token=False):
+        """
+        """
+        breakpoint()
+        product_details = json.loads(product_details)
+        picking_ids = [data['picking_id'] for data in product_details]
+        pdf = request.env['ir.actions.report'].sudo()._render_qweb_pdf('stock.return_label_report', picking_ids)[0]
+        pdfhttpheaders = [
+            ('Content-Type', 'application/pdf'),
+            ('Content-Length', len(pdf)),
+        ]
+        return request.make_response(pdf, headers=pdfhttpheaders)
