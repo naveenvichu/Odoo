@@ -1,12 +1,15 @@
-from ast import literal_eval
-
-from odoo import api, Command, fields, models, _
-from odoo.exceptions import UserError, ValidationError
-from odoo.addons.base.models.res_bank import sanitize_account_number
-from odoo.tools import groupby
-from collections import defaultdict
 import logging
 import re
+from ast import literal_eval
+from collections import defaultdict
+from urllib.parse import urlencode
+
+from odoo import Command, _, api, fields, models
+from odoo.exceptions import UserError, ValidationError
+from odoo.tools import groupby, urls
+from odoo.tools.misc import hash_sign
+
+from odoo.addons.base.models.res_bank import sanitize_account_number
 
 _logger = logging.getLogger(__name__)
 
@@ -274,12 +277,11 @@ class AccountJournal(models.Model):
         compute='_compute_show_refresh_out_einvoices_status_button',
     )
 
-    incoming_einvoice_notification_email = fields.Char(
-        string="Invoice Notifications",
-        help="Receive an email for incoming electronic invoices.",
-        compute='_compute_incoming_einvoice_notification_email',
-        store=True,
-        readonly=False,
+    invoice_notified_partner_ids = fields.Many2many(
+        comodel_name='res.partner',
+        string="Notified Contacts",
+        help="Contacts who will be notified about new invoices.",
+        copy=False,
     )
 
     _code_company_uniq = models.Constraint(
@@ -496,14 +498,6 @@ class AccountJournal(models.Model):
             temp_move = self.env['account.move'].new({'journal_id': journal.id})
             journal.accounting_date = temp_move._get_accounting_date(move_date, has_tax)
 
-    @api.depends('company_id', 'type')
-    def _compute_incoming_einvoice_notification_email(self):
-        for journal in self:
-            if journal.type == 'purchase':
-                journal.incoming_einvoice_notification_email = journal.incoming_einvoice_notification_email or journal.company_id.email
-            else:
-                journal.incoming_einvoice_notification_email = False
-
     @api.depends('type')
     def _compute_show_fetch_in_einvoices_button(self):
         # TO OVERRIDE
@@ -664,12 +658,6 @@ class AccountJournal(models.Model):
                                         "1/ click on the top-right button 'Journal Entries' from this journal form\n"
                                         "2/ then filter on 'Draft' entries\n"
                                         "3/ select them all and post or delete them through the action menu"))
-
-    @api.constrains('type', 'incoming_einvoice_notification_email')
-    def _check_incoming_einvoice_notification_email(self):
-        for journal in self:
-            if not journal.type == 'purchase' and journal.incoming_einvoice_notification_email:
-                raise ValidationError(_("The incoming e-invoice notification email can only be set on purchase journals."))
 
     @api.depends('type')
     def _compute_refund_sequence(self):
@@ -1175,7 +1163,7 @@ class AccountJournal(models.Model):
     def _notify_einvoices_received(self, moves):
         self.ensure_one()
 
-        if not moves or not self.incoming_einvoice_notification_email:
+        if not moves or not self.invoice_notified_partner_ids:
             return
 
         mail_template = self.env.ref('account.mail_template_einvoice_notification', raise_if_not_found=False)
@@ -1184,9 +1172,26 @@ class AccountJournal(models.Model):
 
         mail_template.with_context(einvoices=moves).send_mail(self.id, force_send=True)
 
-    def button_unsubscribe_from_invoice_notifications(self):
+    def _notify_subscribers_with_generated_pdf(self, move, attachments):
         self.ensure_one()
-        self.incoming_einvoice_notification_email = False
+        move.ensure_one()
+
+        recipients = self.invoice_notified_partner_ids.filtered(lambda partner: partner.email)
+        if not recipients:
+            return
+
+        if not (template := self.env.ref('account.mail_template_invoice_subscriber', raise_if_not_found=False)):
+            return
+
+        for (lang, email), partners in recipients.grouped(lambda p: (p.lang, p.email)).items():
+            unsubscribe_token = hash_sign(self.sudo().env, scope='journal_unsubscribe', message_values={'email_to_unsubscribe': email, 'journal_id': self.id})
+            unsubscribe_url = urls.urljoin(self.get_base_url(), f'/my/journal/{self.id}/unsubscribe?{urlencode({"token": unsubscribe_token})}')
+
+            template.with_context(lang=lang, unsubscribe_url=unsubscribe_url).send_mail(
+                move.id,
+                email_values={'email_to': email, 'attachment_ids': attachments},
+                force_send=True,
+            )
 
     def button_fetch_in_einvoices(self):
         # TO OVERRIDE

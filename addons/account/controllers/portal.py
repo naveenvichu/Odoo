@@ -6,6 +6,7 @@ from odoo import _, fields, http
 from odoo.exceptions import AccessError, MissingError
 from odoo.fields import Domain
 from odoo.http import request
+from odoo.tools.misc import verify_hash_signed
 
 from odoo.addons.account.controllers.download_docs import _build_zip_from_data, _get_headers
 from odoo.addons.portal.controllers.portal import CustomerPortal
@@ -178,21 +179,50 @@ class PortalAccount(CustomerPortal):
         values = self._invoice_get_page_view_values(invoice_sudo, access_token, **kw)
         return request.render("account.portal_invoice_page", values)
 
-    @http.route(['/my/journal/<int:journal_id>/unsubscribe'], type='http', auth="user", methods=['GET', 'POST'], website=True)
-    def portal_my_journal_unsubscribe(self, journal_id, **kw):
-        journal = request.env['account.journal'].browse(int(journal_id)).exists()
-        if not journal:
-            return request.not_found()
+    @http.route([
+        '/my/journal/<int:journal_id>/unsubscribe'
+    ], type='http', auth="public", methods=['GET', 'POST'], website=True)
+    def portal_my_journal_unsubscribe(self, journal_id, access_token=None):
+        def _render(ctx, status=200):
+            return request.render('account.portal_my_journal_mail_notifications', ctx, status=status)
 
-        journal = journal.with_company(journal.sudo().company_id.id)
-        completed = False
+        if access_token:
+            token_data = verify_hash_signed(request.env, 'journal_notifications_unsubscribe', access_token)
+            if not token_data or token_data.get('journal_id') != journal_id:
+                return _render({'error': _('Invalid token')}, 403)
+
+            if not (email_to_unsubscribe := token_data.get('email_to_unsubscribe')):
+                return _render({'error': _('Invalid token')}, 403)
+
+            journal = request.env['account.journal'].sudo().browse(journal_id)
+            partner_to_unsubscribe = request.env['res.partner'].sudo().search([('email', '=', email_to_unsubscribe)])
+        else:
+            # Legacy link only for authenticated user and single configured partner
+            journal = request.env['account.journal'].browse(journal_id)
+            if not journal.exists() or not journal.has_access('write'):
+                return _render({'error': _('Invalid token')}, 403)
+
+            journal = journal.with_company(journal.company_id.id)
+            partner_to_unsubscribe = journal.invoice_notified_partner_ids
+
+            # Legacy links only supported one partner
+            if len(partner_to_unsubscribe) != 1:
+                return _render({'error': _('Deprecated link')}, 410)
+
+        if not journal.exists() or not partner_to_unsubscribe.exists():
+            return _render({'error': _('Already unsubscribed')}, 404)
+
+        partner_to_unsubscribe = partner_to_unsubscribe & journal.invoice_notified_partner_ids
+
+        if not partner_to_unsubscribe:
+            return _render({'error': _('Already unsubscribed')}, 404)
 
         if request.httprequest.method == 'POST':
-            journal.button_unsubscribe_from_invoice_notifications()
-            completed = True
+            journal.invoice_notified_partner_ids -= partner_to_unsubscribe
+            return _render({'journal': journal, 'partner': partner_to_unsubscribe, 'completed': True})
 
-        return request.render("account.portal_my_journal_mail_notifications", {'completed': completed})
-
+        # confirm screen
+        return _render({'journal': journal, 'partner': partner_to_unsubscribe})
     # ------------------------------------------------------------
     # My Home
     # ------------------------------------------------------------
