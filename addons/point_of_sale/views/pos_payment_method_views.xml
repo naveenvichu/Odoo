@@ -33,6 +33,7 @@
                                 <field name="payment_method_type" />
                                 <field name="use_payment_terminal" string="Integrate with" invisible="hide_use_payment_terminal"/>
                                 <field name="qr_code_method" invisible="hide_qr_code_method" required="payment_method_type == 'qr_code'"/>
+                                <field name="qr_code_method_icon_ids" string="QR Code Method Icons" invisible="payment_method_type != 'qr_code'" widget="many2many_binary" options="{'accepted_file_extensions': 'image/*'}"/>
                             </group>
                             <widget name="pos_payment_provider_cards" invisible="use_payment_terminal or payment_method_type != 'terminal'" />
                         </div>

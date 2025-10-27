@@ -1,5 +1,4 @@
 import { formatCurrency } from "@point_of_sale/app/models/utils/currency";
-import { toRaw } from "@odoo/owl";
 
 /**
  * This module provides functions to format order and order line data for customer display.
@@ -38,7 +37,7 @@ export class CustomerDisplayPosAdapter {
             change: order.change && formatCurrency(order.change, order.currency),
             paymentLines: order.payment_ids.map((pl) => this.getPaymentData(pl)),
             lines: order.lines.map((l) => this.getOrderlineData(l)),
-            qrPaymentData: toRaw(order.getSelectedPaymentline()?.qrPaymentData),
+            qrPaymentData: this.getQrPaymentData(order.getSelectedPaymentline()?.qrPaymentData),
         };
     }
 
@@ -65,6 +64,22 @@ export class CustomerDisplayPosAdapter {
         return {
             name: payment.payment_method_id.name,
             amount: formatCurrency(payment.amount, this.currency),
+        };
+    }
+
+    getQrPaymentData(qrPaymentData) {
+        if (!qrPaymentData) {
+            return null;
+        }
+        const { image, name, _qr_code_method_icon_urls } = qrPaymentData.paymentMethod;
+        return {
+            ...qrPaymentData,
+            paymentMethod: {
+                image: image,
+                name: name,
+                _qr_code_method_icon_urls: _qr_code_method_icon_urls,
+            },
+            isCustomerDisplay: true,
         };
     }
 }
