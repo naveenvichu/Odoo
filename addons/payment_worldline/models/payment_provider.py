@@ -60,47 +60,48 @@ class PaymentProvider(models.Model):
             ('code', '=', 'ogone'),
             ('state', '!=', 'disabled'),
         ])
-        if ogone_providers:
-            default_worldline = self.env['payment.provider'].search([
-                ('code', '=', 'worldline')
-            ], limit=1)
 
-            for ogone_provider in ogone_providers:
-                company_id = ogone_provider.company_id.id
+        if not ogone_providers:
+            return
 
-                # Check if worldline already exists for this company
-                worldline_provider = self.env['payment.provider'].search([
-                    ('code', '=', 'worldline'),
-                    ('company_id', '=', company_id),
-                ], limit=1)
+        default_worldline = self.env.ref(
+            'payment_worldline.payment_provider_worldline',
+            raise_if_not_found=False,
+        )
 
-                if not worldline_provider:
-                    worldline_provider = default_worldline.copy({
-                        'company_id': company_id,
-                    })
+        for ogone_provider in ogone_providers:
+            company = ogone_provider.company_id
 
-                # Copy credentials from ogone to worldline
-                worldline_provider.write({
-                    'worldline_pspid': ogone_provider.ogone_pspid,
-                    'worldline_api_key': ogone_provider.ogone_userid,
-                    'worldline_api_secret': ogone_provider.ogone_password,
-                })
+            # Check if worldline already exists for this company
+            worldline_provider = self.env['payment.provider'].search([
+                ('code', '=', 'worldline'),
+                ('company_id', '=', company.id),
+            ], limit=1) or default_worldline.copy({'company_id': company.id})
 
-                # Transfer tokens from Ogone to Worldline
-                tokens = self.env['payment.token'].search([
-                    ('provider_id', '=', ogone_provider.id)
-                ])
-                if tokens:
-                    tokens.write({'provider_id': worldline_provider.id})
-                    _logger.info(
-                        "Transferred %d token(s) from Ogone to Worldline for company %s",
-                        len(tokens), company_id,
-                    )
+            # Copy credentials from ogone to worldline
+            worldline_provider.write({
+                'worldline_pspid': ogone_provider.ogone_pspid,
+                'worldline_api_key': ogone_provider.ogone_userid,
+                'worldline_api_secret': ogone_provider.ogone_password,
+            })
 
-            ogone_providers.with_context(skip_token_archival=True).write({'state': 'disabled'})
+            # Transfer tokens from Ogone to Worldline
+            tokens = self.env['payment.token'].search([
+                ('provider_id', '=', ogone_provider.id)
+            ])
+            if tokens:
+                tokens.write({'provider_id': worldline_provider.id})
+                _logger.info(
+                    "Transferred %d token(s) from Ogone to Worldline for company %s",
+                    len(tokens), company.id,
+                )
 
-            # Remove the Ogone payment method
-            self.env['account.payment.method'].search([('code', '=', 'ogone')]).unlink()
+        ogone_providers.with_context(skip_token_archival=True).write({'state': 'disabled'})
+
+        # Remove the Ogone payment method
+        account_payment_method = self.env.get('account.payment.method')
+        if account_payment_method:
+            account_payment_method.search([('code', '=', 'ogone')]).unlink()
 
     def _worldline_make_request(self, endpoint, payload=None, method='POST', idempotency_key=None):
         """ Make a request to Worldline API at the specified endpoint.

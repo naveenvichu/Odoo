@@ -52,10 +52,7 @@ class PaymentProvider(models.Model):
             ('name', '=', 'payment_worldline')
         ])
 
-        if not worldline_module:
-            return
-
-        return {
+        return worldline_module and {
             'type': 'ir.actions.act_window',
             'res_model': 'ir.module.module',
             'res_id': worldline_module.id,

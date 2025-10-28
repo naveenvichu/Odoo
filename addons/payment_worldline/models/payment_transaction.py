@@ -32,10 +32,9 @@ class PaymentTransaction(models.Model):
         reference = super()._compute_reference(
             provider_code, prefix=prefix, separator=separator, **kwargs,
         )
-        if provider_code != 'worldline':
-            return reference
 
-        if len(reference) <= 30:  # Worldline transaction merchantReference is limited to 30 chars
+        # Return if not Worldline or within 30 chars Worldline transaction merchantReference limit
+        if provider_code != 'worldline' or len(reference) <= 30:
             return reference
 
         prefix = payment_utils.singularize_reference_prefix(prefix='WL')
@@ -64,10 +63,7 @@ class PaymentTransaction(models.Model):
         ):
             # Tokenized payment failed due to 3-D Secure authentication request.
             # Reset transaction to draft and switch to redirect flow.
-            self.write({
-                'state': 'draft',
-                'operation': 'online_redirect',
-            })
+            self.write({'state': 'draft', 'operation': 'online_redirect'})
             res['force_flow'] = 'redirect'
         return res
 
@@ -143,21 +139,18 @@ class PaymentTransaction(models.Model):
         country_code = self.partner_country_id and self.partner_country_id.code
         currency_name = self.currency_id and self.currency_id.name
 
-        # Filter payment methods based on country and currency
-        available_payment_methods = [
-            pmt for pmt in const.PAYMENT_METHOD_TYPES
+        # Filter payment method codes based on country and currency
+        available_product_codes = [
+            pmt.code for pmt in const.PAYMENT_METHOD_TYPES
             if (not pmt.countries or country_code in pmt.countries)
             and (not pmt.currencies or currency_name in pmt.currencies)
         ]
-
-        # Extract product codes
-        allowed_product_codes = [pmt.code for pmt in available_payment_methods]
 
         # Construct the payload dynamically
         payload['hostedCheckoutSpecificInput']['paymentProductFilters'] = {
             'restrictTo': {
                 'groups': ['cards'],
-                'products': allowed_product_codes if allowed_product_codes else [],
+                'products': available_product_codes,
             },
         }
 
@@ -244,7 +237,7 @@ class PaymentTransaction(models.Model):
         reference = payment_output.get('references', {}).get('merchantReference', '')
         if not reference:
             raise ValidationError(
-                "Worldline: " + _("Received data with missing reference %(ref)s.", ref=reference),
+                "Worldline: " + _("Received data with missing merchant reference."),
             )
 
         tx = self.search([('reference', '=', reference), ('provider_code', '=', 'worldline')])
@@ -357,10 +350,7 @@ class PaymentTransaction(models.Model):
             'provider_ref': pm_data['token'],
             'verified': True,
         })
-        self.write({
-            'token_id': token,
-            'tokenize': False,
-        })
+        self.write({'token_id': token, 'tokenize': False})
         _logger.info(
             "Created token with id %(token_id)s for partner with id %(partner_id)s from "
             "transaction with reference %(ref)s",

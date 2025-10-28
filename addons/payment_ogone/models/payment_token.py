@@ -13,6 +13,6 @@ class PaymentToken(models.Model):
         :return: None if the write is skipped, otherwise the result of the parent write.
         :rtype: bool or None
         """
-        if self._context.get('skip_token_archival') and 'active' in values:
-            return
+        if self.env.context.get('skip_token_archival') and 'active' in values:
+            values.pop('active')
         return super().write(values)
