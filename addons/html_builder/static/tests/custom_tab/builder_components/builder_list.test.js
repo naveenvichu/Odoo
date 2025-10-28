@@ -2,7 +2,7 @@ import { addBuilderOption, setupHTMLBuilder } from "@html_builder/../tests/helpe
 import { BuilderList } from "@html_builder/core/building_blocks/builder_list";
 import { expect, test, describe } from "@odoo/hoot";
 import { Component, onError, xml } from "@odoo/owl";
-import { contains } from "@web/../tests/web_test_helpers";
+import { contains, MockServer } from "@web/../tests/web_test_helpers";
 
 describe.current.tags("desktop");
 
@@ -257,7 +257,10 @@ test("do not lose id when adjusting 'selected'", async () => {
                 addItemTitle="'Add'"
                 itemShape="{ display_name: 'text', selected: 'boolean' }"
                 default="{ display_name: 'Extra', selected: false }"
-                records="availableRecords" />`;
+                records="availableRecords"
+                model="'res.country'"
+            />
+        `;
         static components = { BuilderList };
         static props = ["*"];
         setup() {
@@ -272,23 +275,28 @@ test("do not lose id when adjusting 'selected'", async () => {
         Component: Test,
     });
     await setupHTMLBuilder(`<div class="test-options-target">b</div>`);
+    const env = MockServer.env;
+    env["res.country"].create({ name: "A" });
+    env["res.country"].create({ name: "B" });
     await contains(":iframe .test-options-target").click();
 
-    await contains(".we-bg-options-container .bl-dropdown-toggle").click();
-    await contains(".o_popover .o-hb-select-dropdown-item").click();
-    await contains(".we-bg-options-container .bl-dropdown-toggle").click();
-    await contains(".o_popover .o-hb-select-dropdown-item").click();
+    await contains(".we-bg-options-container .o-hb-selectMany2X-toggle").click();
+    await contains(".o_select_menu_menu .o-dropdown-item").click();
+    await contains(".we-bg-options-container .o-hb-selectMany2X-toggle").click();
+    await contains(".o_select_menu_menu .o-dropdown-item").click();
     expect(":iframe .test-options-target").toHaveAttribute(
         "data-list",
         JSON.stringify([
             {
                 id: 1,
                 display_name: "A",
+                name: "A",
                 _id: "0",
             },
             {
                 id: 2,
                 display_name: "B",
+                name: "B",
                 _id: "1",
             },
         ])
@@ -301,12 +309,14 @@ test("do not lose id when adjusting 'selected'", async () => {
             {
                 id: 1,
                 display_name: "A",
+                name: "A",
                 _id: "0",
                 selected: true,
             },
             {
                 id: 2,
                 display_name: "B",
+                name: "B",
                 _id: "1",
             },
         ])
@@ -319,12 +329,14 @@ test("do not lose id when adjusting 'selected'", async () => {
             {
                 id: 1,
                 display_name: "A",
+                name: "A",
                 _id: "0",
                 selected: false,
             },
             {
                 id: 2,
                 display_name: "B",
+                name: "B",
                 _id: "1",
             },
         ])

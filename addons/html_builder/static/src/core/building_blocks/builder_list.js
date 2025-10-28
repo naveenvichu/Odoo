@@ -1,4 +1,6 @@
 import { BuilderComponent } from "@html_builder/core/building_blocks/builder_component";
+import { BuilderListDialog } from "@html_builder/core/building_blocks/builder_list_dialog";
+import { SelectMany2X } from "@html_builder/core/building_blocks/select_many2x";
 import {
     basicContainerBuilderComponentProps,
     useBuilderComponent,
@@ -6,10 +8,9 @@ import {
 } from "@html_builder/core/utils";
 import { isSmallInteger } from "@html_builder/utils/utils";
 import { Component, onWillUpdateProps, useRef } from "@odoo/owl";
-import { Dropdown } from "@web/core/dropdown/dropdown";
-import { useDropdownState } from "@web/core/dropdown/dropdown_hooks";
 import { _t } from "@web/core/l10n/translation";
 import { useSortable } from "@web/core/utils/sortable_owl";
+import { useService } from "@web/core/utils/hooks";
 
 export class BuilderList extends Component {
     static template = "html_builder.BuilderList";
@@ -36,6 +37,7 @@ export class BuilderList extends Component {
         records: { type: String, optional: true },
         defaultNewValue: { type: Object, optional: true },
         columnWidth: { optional: true },
+        model: { type: String, optional: true },
     };
     static defaultProps = {
         addItemTitle: _t("Add"),
@@ -47,17 +49,17 @@ export class BuilderList extends Component {
         defaultNewValue: {},
         columnWidth: {},
     };
-    static components = { BuilderComponent, Dropdown };
+    static components = { BuilderComponent, SelectMany2X };
 
     setup() {
         this.validateProps();
-        this.dropdown = useDropdownState();
+        this.dialog = useService("dialog");
         useBuilderComponent();
         const { state, commit, preview } = useInputBuilderComponent({
             id: this.props.id,
             defaultValue: this.parseDisplayValue([]),
             parseDisplayValue: this.parseDisplayValue,
-            formatRawValue: this.formatRawValue,
+            formatRawValue: this.formatRawValue.bind(this),
         });
         this.state = state;
         this.commit = commit;
@@ -94,11 +96,30 @@ export class BuilderList extends Component {
         }
     }
 
+    get selectedRecords() {
+        return this.formatRawValue(this.state.value);
+    }
+
     get availableRecords() {
-        const items = this.formatRawValue(this.state.value);
+        const items = this.selectedRecords;
         return this.allRecords.filter(
             (record) => !items.some((item) => item.id === Number(record.id))
         );
+    }
+
+    get availableRecordsDomain() {
+        const selectedIds = this.selectedRecords
+            .map((record) => record.id)
+            .filter((id) => typeof id === "number");
+        return [["id", "not in", selectedIds]];
+    }
+
+    openRecordsDialog() {
+        this.dialog.add(BuilderListDialog, {
+            availableRecords: this.availableRecords,
+            selectedRecords: this.selectedRecords,
+            save: this.commit,
+        });
     }
 
     parseDisplayValue(displayValue) {
@@ -115,29 +136,36 @@ export class BuilderList extends Component {
         return items;
     }
 
-    addItem(ev) {
-        const items = this.formatRawValue(this.state.value);
-        if (!ev.currentTarget.dataset.id) {
-            items.push(this.makeDefaultItem());
-        } else {
-            const elementToAdd = this.allRecords.find(
-                (el) => el.id === Number(ev.currentTarget.dataset.id)
-            );
-            if (!items.some((item) => item.id === Number(ev.currentTarget.dataset.id))) {
-                items.push(elementToAdd);
-            }
-            this.dropdown.close();
+    addItem(record) {
+        const items = this.selectedRecords;
+        if (record && !("_id" in record)) {
+            record._id = this.getNextAvailableItemId(items);
         }
+        items.push(record ?? this.makeDefaultItem());
         this.commit(items);
     }
 
+    updateRecords() {
+        const selectedRecordsMap = new Map(
+            this.selectedRecords.filter((r) => r.id).map((r) => [r.id, r])
+        );
+        const newRecords = this.allRecords
+            .map((record) => selectedRecordsMap.get(record.id) || record)
+            .sort((a, b) => (a.display_name || "").localeCompare(b.display_name || ""));
+        this.commit(newRecords);
+    }
+
+    removeAllItems() {
+        this.commit([]);
+    }
+
     deleteItem(itemId) {
-        const items = this.formatRawValue(this.state.value);
+        const items = this.selectedRecords;
         this.commit(items.filter((item) => item._id !== itemId));
     }
 
     reorderItem(itemId, previousId) {
-        let items = this.formatRawValue(this.state.value);
+        let items = this.selectedRecords;
         const itemToReorder = items.find((item) => item._id === itemId);
         items = items.filter((item) => item._id !== itemId);
 
