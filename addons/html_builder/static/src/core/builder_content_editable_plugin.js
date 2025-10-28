@@ -17,6 +17,7 @@ export class BuilderContentEditablePlugin extends Plugin {
         ],
         filter_contenteditable_handlers: this.filterContentEditable.bind(this),
         contenteditable_to_remove_selector: "[contenteditable]",
+        system_attributes: "contenteditable",
     };
 
     setup() {

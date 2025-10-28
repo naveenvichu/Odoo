@@ -1,4 +1,5 @@
 import { Plugin } from "@html_editor/plugin";
+import { descendants } from "@html_editor/utils/dom_traversal";
 import { withSequence } from "@html_editor/utils/resource";
 import { _t } from "@web/core/l10n/translation";
 
@@ -6,10 +7,23 @@ export class SetupEditorPlugin extends Plugin {
     static id = "setup_editor_plugin";
     static shared = ["getEditableAreas"];
     resources = {
+        system_classes: "o_editable",
         clean_for_save_handlers: this.cleanForSave.bind(this),
         closest_savable_providers: withSequence(10, (el) => el.closest(".o_editable")),
         o_editable_selectors: "[data-oe-model]",
         unremovable_node_predicates: (node) => node.classList?.contains("o_editable"),
+        clipboard_content_processors: withSequence(20, (clonedContents) => {
+            for (const node of descendants(clonedContents)) {
+                if (node.nodeType === Node.ELEMENT_NODE) {
+                    for (const attr of [...node.attributes]) {
+                        if (attr.name.startsWith("data-oe-")) {
+                            node.removeAttribute(attr.name);
+                        }
+                    }
+                    node.classList.remove("o_dirty");
+                }
+            }
+        }),
     };
 
     setup() {
