@@ -231,6 +231,7 @@ test("Dragging an inner content from the page should not make grid dropzones app
     // Check in mobile view.
     await contains(".o-snippets-top-actions [data-action='mobile']").click();
     expect(".o_website_preview").toHaveClass("o_is_mobile");
-    await contains(".o_overlay_options .o_move_handle").drag();
+    const { cancel } = await contains(".o_overlay_options .o_move_handle").drag();
     expect(":iframe .oe_grid_zone").toHaveCount(0);
+    await cancel();
 });
