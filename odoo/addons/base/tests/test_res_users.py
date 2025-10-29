@@ -444,11 +444,8 @@ class TestUsers2(UsersCommonCase):
 
     @users('portal_1')
     @mute_logger('odoo.addons.base.models.ir_model')
-    def test_self_writeable_fields(self):
-        """Check that a portal user:
-            - can write on fields in SELF_WRITEABLE_FIELDS on himself,
-            - cannot write on fields not in SELF_WRITEABLE_FIELDS on himself,
-            - and none of the above on another user than himself.
+    def test_user_writeable_fields(self):
+        """Check that a portal user: cannot write on themselves.
         """
         self.assertIn(
             "post_install",
@@ -474,10 +471,10 @@ class TestUsers2(UsersCommonCase):
         me = self.env.user.with_env(self.env)
         other = self.user_portal_2.with_env(self.env)
 
-        # Allow to write a field in the SELF_WRITEABLE_FIELDS
-        me.email = "foo@bar.com"
-        self.assertEqual(me.email, "foo@bar.com")
-        # Disallow to write a field not in the SELF_WRITEABLE_FIELDS
+        # Allow to write a field in the user_writeable_fields
+        with self.assertRaises(AccessError):
+            me.email = "foo@bar.com"
+        # Disallow to write a field not in the user_writeable_fields
         with self.assertRaises(AccessError):
             me.login = "foo"
 
