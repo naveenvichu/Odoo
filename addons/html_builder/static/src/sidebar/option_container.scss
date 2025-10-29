@@ -27,6 +27,7 @@
     @include o-input-number-no-arrows();
 
     .o_we_table_wrapper {
+        position: relative;
         width: 100%;
         max-height: 200px;
         overflow-y: auto;
