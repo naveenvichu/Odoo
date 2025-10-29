@@ -17,6 +17,15 @@ export class PaymentVivaCom extends PaymentInterface {
 
     setup() {
         super.setup(...arguments);
+        this.connectWebSocket("VIVA_COM_LATEST_RESPONSE", (payload) => {
+            if (payload.config_id === this.pos.config.id) {
+                const pendingLine = this.pos.getPendingPaymentLine("viva_com");
+
+                if (pendingLine && pendingLine.viva_com_session_id === payload.session_id) {
+                    pendingLine.payment_method_id.payment_terminal.handleVivaComStatusResponse();
+                }
+            }
+        });
         this.paymentLineResolvers = {};
     }
     sendPaymentRequest(uuid) {
@@ -32,9 +41,9 @@ export class PaymentVivaCom extends PaymentInterface {
     }
 
     _call_viva_com(data, action) {
-        return this.env.services.orm.silent
-            .call("pos.payment.method", action, [[this.payment_method_id.id], data])
-            .catch(this._handleOdooConnectionFailure.bind(this));
+        return this.callPaymentMethod(action, [[this.payment_method_id.id], data]).catch(
+            this._handleOdooConnectionFailure.bind(this)
+        );
     }
 
     _handleOdooConnectionFailure(data = {}) {
@@ -80,7 +89,7 @@ export class PaymentVivaCom extends PaymentInterface {
             sessionId: line.viva_com_session_id,
             parentSessionId: line.uiState.vivaComParentSessionId,
             terminalId: line.payment_method_id.viva_com_terminal_id,
-            cashRegisterId: this.pos.getCashier().name,
+            cashRegisterId: this.pos.config.uuid,
             amount: roundPrecision(Math.abs(line.amount * 100)),
             currencyCode: this.pos.currency.iso_numeric.toString(),
             merchantReference: line.viva_com_session_id + "/" + this.pos.session.id,
@@ -107,7 +116,7 @@ export class PaymentVivaCom extends PaymentInterface {
 
         var data = {
             sessionId: line.viva_com_session_id,
-            cashRegisterId: this.pos.getCashier().name,
+            cashRegisterId: this.pos.config.uuid,
         };
         return this._call_viva_com(data, "viva_com_send_payment_cancel").then((data) => {
             if (data.error) {
@@ -123,11 +132,9 @@ export class PaymentVivaCom extends PaymentInterface {
      */
     async handleVivaComStatusResponse() {
         var line = this.pending_viva_com_line();
-        const notification = await this.env.services.orm.silent.call(
-            "pos.payment.method",
-            "get_latest_viva_com_status",
-            [[this.payment_method_id.id]]
-        );
+        const notification = await this.callPaymentMethod("get_latest_viva_com_status", [
+            [this.payment_method_id.id],
+        ]);
 
         if (!notification) {
             this._handleOdooConnectionFailure();
