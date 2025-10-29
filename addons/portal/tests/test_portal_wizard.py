@@ -110,9 +110,14 @@ class TestPortalWizard(MailCommon):
             portal_user.action_revoke_access()
 
         self.assertEqual(portal_user.user_id, self.public_user, 'Must keep the user even if it is archived')
+<<<<<<< a3ad19dcf6ff19dcbceeba0ffbe94a1870ba7ed2
         self.assertEqual(group_public, portal_user.user_id.group_ids, 'Must add the group public after removing the portal group')
+||||||| 83c3df514fc5e2048893d2e7cb09e290773f813b
+        self.assertEqual(group_public, portal_user.user_id.groups_id, 'Must add the group public after removing the portal group')
+=======
+>>>>>>> 1ca998b40994780c7de3dc79980a967e25ec1c4f
         self.assertFalse(portal_user.user_id.active, 'Must have archived the user')
-        self.assertFalse(portal_user.is_portal)
+        self.assertTrue(portal_user.is_portal)
         self.assertFalse(portal_user.is_internal)
         self.assertNotSentEmail()
 
