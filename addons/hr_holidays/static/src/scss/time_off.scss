@@ -77,26 +77,24 @@
     width: fit-content;
 }
 
-.o_kanban_renderer {
-    .o_kanban_record.o_hr_holidays_kanban {
-        min-height: 105px;
-        .ribbon {
-            --Ribbon-wrapper-width: 6.7rem;
-            span {
-                --Ribbon-left-position-default: 0.3rem;
-            }
-            & .o_medium {
-                font-size: $font-size-sm !important;
-            }
+.o_holidays_view_kanban .o_kanban_renderer {
+    .o_kanban_record {
+        --Ribbon-wrapper-width: 5rem;
+        --Ribbon-height: 1.9;
+        --Ribbon-font-size: 0.6rem;
+
+        &:not(.o_kanban_ghost) {
+            margin:0;
+            border: none;
+            border-bottom: $border-width solid $border-color;
         }
     }
-}
 
-.o_holidays_view_kanban .o_kanban_renderer{
+    .o_hr_holidays_button {
+        padding-right: calc(var(--Ribbon-wrapper-width) - 1rem);
+    }
 
     .ribbon {
-        --Ribbon-wrapper-width: 6.77rem;
-        height: 5rem;
         span {
             --Ribbon-left-position-default: 0.3rem;
         }
@@ -113,20 +111,79 @@
 
     &.o_kanban_ungrouped {
         padding: 0px;
-        @media only screen and (max-width:767px) {
+        container-type: inline-size;
+
+        .o_kanban_record {
+            --KanbanRecord-width: 100%;
+        }
+
+        @container (min-width: 545px) {
+            .o_kanban_record {
+                --KanbanRecord-padding-v: 0;
+                --KanbanRecord-padding-h: 0;
+            }
+        }
+
+        @container (max-width: 940px) {
             .o_hr_holidays_kanban {
                 display: none;
             }
         }
-        @media only screen and (min-width:768px){
-            .o_kanban_record:not(.o_kanban_ghost) {
-                width: 100%;
-                max-height: 5.1rem;
-                margin: 0px;
+
+        .o_hr_holidays_kanban_mobile {
+            container-type: inline-size;
+
+            main {
+                flex-direction: column;
                 justify-content: center;
+
+                & + div {
+                    align-items: center;
+                    justify-content: space-between;
+                    max-width: 18rem;
+                    width: 45%;
+                }
+            }
+
+            @container (min-width: 700px) {
+                main {
+                    flex-direction: row;
+                    justify-content: flex-start;
+                    align-items: center;
+                    padding-left: #{map-get($spacers, 2)};
+                    gap: #{map-get($spacers, 4)};
+
+                    & > span {
+                        margin-bottom: 1.1rem;
+                        width: 10rem;
+                    }
+                }
+            }
+
+            @container (max-width: 545px) {
+                main + div {
+                    flex-direction: column;
+                    align-items: flex-end;
+                }
+
+                .rounded-pill {
+                    margin-bottom: #{map-get($spacers, 2)};
+                }
+
+                img {
+                    border-radius: $border-radius;
+                }
+            }
+        }
+
+        @container (min-width: 941px) {
+            .o_kanban_record:not(.o_kanban_ghost) {
+                --KanbanRecord-padding-v: 0;
+                --KanbanRecord-padding-h: 0;
+                width: 100%;
             }
             .o_hr_holidays_kanban_mobile {
-                display: none;
+                display: none !important;
             }
             .o_holidays_kanban_card {
                 display: flex;
@@ -155,6 +212,10 @@
                     justify-content: center;
                     gap: 1;
                 }
+            }
+
+            main + div {
+                flex-direction: column;
             }
         }
     }
