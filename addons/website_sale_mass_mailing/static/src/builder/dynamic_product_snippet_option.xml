@@ -1,0 +1,13 @@
+<templates>
+    <t t-inherit="mass_mailing.massMailingDynamicSnippetOption" t-inherit-mode="extension">
+        <xpath expr="//t[@t-set='productTemplateFields']" position="after">
+            <t t-set="productTemplateFields" t-value="productTemplateFields.concat(['website_absolute_url'])"/>
+        </xpath>
+    </t>
+
+    <t t-inherit="mass_mailing_sale.s_dynamic_products_fragment" t-inherit-mode="extension">
+        <xpath expr="//a[@target='_blank']" position="attributes">
+            <attribute name="t-att-href">website_absolute_url or "#"</attribute>
+        </xpath>
+    </t>
+</templates>
