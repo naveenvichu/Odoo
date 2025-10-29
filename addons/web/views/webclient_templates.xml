@@ -235,7 +235,7 @@
             <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no"/>
 
             <script type="text/javascript">
-                odoo.__session_info__ = <t t-out="json.dumps(session_info)"/>
+                odoo.__session_info__ = <t t-out="json.dumps(session_info)"/>;
             </script>
 
             <t t-call-assets="web.assets_unit_tests_setup" />
@@ -250,7 +250,7 @@
     <template id="web.qunit_suite">
         <t t-set="head">
             <script type="text/javascript">
-                odoo.__session_info__ = <t t-out="json.dumps(session_info)"/>
+                odoo.__session_info__ = <t t-out="json.dumps(session_info)"/>;
             </script>
 
             <t t-call="web.test_helpers"/>
@@ -276,7 +276,7 @@
             <script type="text/javascript">
                 // Block to avoid leaking variables in the script scope
                 {
-                    odoo.__session_info__ = <t t-out="json.dumps(session_info)"/>
+                    odoo.__session_info__ = <t t-out="json.dumps(session_info)"/>;
                     const { user_context } = odoo.__session_info__;
                     const lang = new URLSearchParams(document.location.search).get("lang");
                     let menuURL = "/web/webclient/load_menus";
@@ -300,7 +300,6 @@
             <t t-call="web.conditional_assets_tests"/>
         </t>
         <t t-call="web.layout"
-            head_web="head_web"
             head="head_web + (head or '')"
             body_classname.f="o_web_client"/>
     </template>

@@ -21,7 +21,7 @@
 
     <template id="portal_tasks_list" name="Tasks List">
         <t t-if="grouped_tasks">
-            <t t-call="portal.portal_table">
+            <t t-call="portal.portal_table" true="True">
                 <thead>
                     <tr>
                         <!-- Allows overrides in modules -->
