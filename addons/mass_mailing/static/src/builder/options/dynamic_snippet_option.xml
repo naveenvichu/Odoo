@@ -1,0 +1,8 @@
+<templates>
+    <t t-name="mass_mailing.massMailingDynamicSnippetOption">
+        <!--
+            Extend this template to add support for additional record-based dynamic snippets.
+        -->
+         <div class="d-none"/>
+    </t>
+</templates>
