@@ -154,7 +154,7 @@ class AccountEdiCommon(models.AbstractModel):
             tax_exemption_reason: str,
         }
         """
-        def create_dict(tax_category_code=None, tax_exemption_reason_code=None, tax_exemption_reason=None):
+        def create_dict(tax_category_code=None, tax_exemption_reason_code=None, tax_exemption_reason=None if not tax._requires_exemption_reason() else _("Exempt from tax")):
             return {
                 'tax_category_code': tax_category_code,
                 'tax_exemption_reason_code': tax_exemption_reason_code,
