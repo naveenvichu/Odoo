@@ -2136,7 +2136,9 @@ class IrQweb(models.AbstractModel):
             strip = ''  # remove technical spaces
         code = self._flush_text(compile_context, level)
 
+        _ref, path, xml = compile_context['_qweb_error_path_xml']
         code.append(indent_code(f"if {self._compile_expr(expr)}:", level))
+        code.append(indent_code(f'# element: {path!r} , {xml!r}', level + 1))
         body = []
         if strip:
             self._append_text(strip, compile_context)
