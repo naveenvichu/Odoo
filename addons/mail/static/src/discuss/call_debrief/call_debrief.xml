@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="mail.CallDebrief" owl="1">
+        <div class="o-CallDebrief">
+            <div class="o-CallDebrief-timeline">
+                <!-- Timeline will go here -->
+                <p>Timeline</p>
+            </div>
+            <div class="o-CallDebrief-main">
+             <div class="o-CallDebrief-transcript">
+                    <!-- Transcript will go here -->
+                    <p>Transcript</p>
+                </div>
+                <div class="o-CallDebrief-video">
+                    <!-- Video player will go here -->
+                    <p>Video</p>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

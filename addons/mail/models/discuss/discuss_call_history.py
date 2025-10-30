@@ -13,6 +13,7 @@ class DiscussCallHistory(models.Model):
     start_dt = fields.Datetime(index=True, required=True)
     end_dt = fields.Datetime()
     start_call_message_id = fields.Many2one("mail.message", index=True)
+    x_call_debrief_data = fields.Char("Call Debrief Data")
 
     _channel_id_not_null_constraint = models.Constraint(
         "CHECK (channel_id IS NOT NULL)", "Call history must have a channel"
