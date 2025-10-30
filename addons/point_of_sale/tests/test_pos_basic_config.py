@@ -1406,3 +1406,25 @@ class TestPoSBasicConfig(TestPoSCommon):
         self.assertEqual(len(product_data['_archived_combinations']), 1, "There should be one archived combination for the product")
         self.assertEqual(len(product_data['_archived_combinations'][0]), 2, "Archived combination should have two values")
         self.assertTrue(all(value in product_data['_archived_combinations'][0] for value in first_variant.product_template_attribute_value_ids.ids), "Archived combination should match the first variant's attribute values")
+
+    def test_onchange_payment_method_type_reset_use_payment(self):
+        pm = self.env['pos.payment.method'].create({
+            'name': 'Test PM',
+            'journal_id': self.invoice_journal.id,
+        })
+        self.assertFalse(pm.use_payment_qr)
+        self.assertFalse(pm.use_payment_terminal)
+
+        pm.payment_method_type = 'use_payment_qr'
+        pm.use_payment_qr = '__test_external_qr_1__'
+        self.assertEqual(pm.use_payment_qr, '__test_external_qr_1__')
+        self.assertFalse(pm.use_payment_terminal)
+
+        pm.payment_method_type = 'use_payment_terminal'
+        pm.use_payment_terminal = '__test_terminal_1__'
+        self.assertFalse(pm.use_payment_qr)
+        self.assertEqual(pm.use_payment_terminal, '__test_terminal_1__')
+
+        pm.payment_method_type = 'none'
+        self.assertFalse(pm.use_payment_qr)
+        self.assertFalse(pm.use_payment_terminal)

@@ -38,7 +38,7 @@ export class CustomerDisplayPosAdapter {
             change: order.getChange() && formatCurrency(order.getChange(), order.currency),
             paymentLines: order.payment_ids.map((pl) => this.getPaymentData(pl)),
             lines: order.lines.map((l) => this.getOrderlineData(l)),
-            qrPaymentData: toRaw(order.getSelectedPaymentline()?.qrPaymentData),
+            qrPaymentData: toRaw(order.getSelectedPaymentline()?.qrPaymentData) || null,
         };
     }
 
