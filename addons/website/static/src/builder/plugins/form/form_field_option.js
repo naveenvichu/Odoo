@@ -71,7 +71,7 @@ export class FormFieldOption extends BaseOptionComponent {
             };
         });
 
-        this.domStateCurrentFieldInput = useDomState(el => {
+        this.domStateCurrentFieldInput = useDomState((el) => {
             const currentFieldInputEl = getCurrentFieldInputEl(el);
             if (!currentFieldInputEl) {
                 return {
@@ -99,6 +99,7 @@ export class FormFieldOption extends BaseOptionComponent {
         onWillStart(async () => {
             const el = this.env.getEditingElement();
             const fieldOptionData = await this.props.loadFieldOptionData(el);
+            this.state.relation = fieldOptionData.fields[getFieldName(el)]?.relation;
             this.state.availableFields.push(...fieldOptionData.availableFields);
             this.state.conditionInputs.push(...fieldOptionData.conditionInputs);
             this.state.valueList = fieldOptionData.valueList;
@@ -107,6 +108,7 @@ export class FormFieldOption extends BaseOptionComponent {
         onWillUpdateProps(async (props) => {
             const el = this.env.getEditingElement();
             const fieldOptionData = await props.loadFieldOptionData(el);
+            this.state.relation = fieldOptionData.fields[getFieldName(el)]?.relation;
             this.state.availableFields.length = 0;
             this.state.availableFields.push(...fieldOptionData.availableFields);
             this.state.conditionInputs.length = 0;
@@ -118,15 +120,7 @@ export class FormFieldOption extends BaseOptionComponent {
         // TODO select field's hack ?
     }
     get canHaveTextValidationCondition() {
-        return [
-            "text",
-            "email",
-            "tel",
-            "url",
-            "search",
-            "password",
-            "number",
-        ];
+        return ["text", "email", "tel", "url", "search", "password", "number"];
     }
     get isTextConditionValueVisible() {
         const el = this.env.getEditingElement();
