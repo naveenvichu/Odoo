@@ -2,6 +2,7 @@ import { cropperDataFieldsWithAspectRatio, loadImage } from "@html_editor/utils/
 import { registry } from "@web/core/registry";
 import { Plugin } from "@html_editor/plugin";
 import { ImageToolOption } from "./image_tool_option";
+import { MediaSizeOption } from "./media_size_option";
 import { isImageCorsProtected } from "@html_editor/utils/image";
 import { withSequence } from "@html_editor/utils/resource";
 import {
@@ -44,6 +45,11 @@ class ImageToolOptionPlugin extends Plugin {
                 selector: "img",
                 exclude: "[data-oe-type='image'] > img",
                 name: "imageToolOption",
+            }),
+            withSequence(IMAGE_TOOL, {
+                OptionComponent: MediaSizeOption,
+                selector: ".media_iframe_video",
+                name: "mediaSizeOption",
             }),
             withSequence(ALIGNMENT_STYLE_PADDING, {
                 template: "html_builder.ImageAndFaOption",
