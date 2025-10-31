@@ -353,6 +353,19 @@ class Message(models.Model):
 
     @api.model
     def _find_allowed_doc_ids(self, model_ids):
+        """ Filters out message user cannot read due to missing document access.
+
+        :param dict model_ids: dictionary like {
+            'document_model_name': {
+                'document_id_1': set(message IDs),
+                'document_id_2': set(message IDs),
+            },
+            [...]
+        }
+
+        :return: set of allowed message IDs to read, based on document check
+        :rtype: set
+        """
         IrModelAccess = self.env['ir.model.access']
         allowed_ids = set()
         for doc_model, doc_dict in model_ids.items():
