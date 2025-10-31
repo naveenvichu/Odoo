@@ -52,6 +52,10 @@ class ImageToolOptionPlugin extends Plugin {
                     "[data-oe-type='image'] > img, [data-oe-xpath], .s_social_media i.fa, .s_share i.fa",
                 name: "imageAndFaOption",
             }),
+            {
+                template: "website.VideoMediaOption",
+                selector: ".media_iframe_video",
+            },
         ],
         builder_actions: {
             CropImageAction,

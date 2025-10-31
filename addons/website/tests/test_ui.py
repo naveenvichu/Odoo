@@ -709,3 +709,6 @@ class TestUi(HttpCaseWithWebsiteUser):
 
     def test_hiding_sidebar_header(self):
         self.start_tour("/", "hide_sidebar_header", login="admin")
+
+    def test_seo_video_description_check(self):
+        self.start_tour("/", "seo_video_description_check", login="admin")
