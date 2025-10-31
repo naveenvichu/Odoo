@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="project.ShareTargetItem" t-inherit="web.ShareTargetItem" t-inherit-mode="primary">
+        <xpath expr="//t[@t-if='this.hasMultiCompanies']" position="after">
+            <t t-if="this.hasMultiProjects">
+                <Record t-props="this.projectRecordProps" t-slot-scope="data">
+                    <h3>In Project</h3>
+                    <Field id="'project'" name="'project'" record="data.record" context="this.context" canOpen="false"/>
+                </Record>
+            </t>
+        </xpath>
+    </t>
+</templates>
