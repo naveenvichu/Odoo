@@ -55,7 +55,22 @@ patch(SaleOrderLineProductField.prototype, {
                         }
                     } else {
                         const eventConfiguration = closeInfo.eventConfiguration;
+                        const eventTicketInfo = closeInfo.eventTicketInfo;
                         this.props.record.update(eventConfiguration);
+                        if (eventTicketInfo?.linked_product_ids) {
+                            const orderId = this.props.record.data.order_id.id;
+                            const quantity = this.props.record.data.product_uom_qty;
+                            let linkedProductsData = [];
+                            eventTicketInfo.linked_product_ids.currentIds.forEach(productId => {
+                                linkedProductsData.push({
+                                    order_id: orderId,
+                                    product_id: productId,
+                                    product_uom_qty: quantity,
+                                })
+                            });
+                            const newSOL = await this.orm.create("sale.order.line", linkedProductsData);
+                            this.props.record.model.root.data.order_line.addAndRemove({ add: newSOL });
+                        }
                     }
                 }
             }

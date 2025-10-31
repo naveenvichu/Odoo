@@ -49,6 +49,11 @@ class WebsiteEventSaleController(WebsiteEventController):
                 event_ticket_id=ticket_id,
                 event_slot_id=slot_id,
             )
+            for product in ticket_sudo.linked_product_ids:
+                order_sudo._cart_add(
+                    product_id=product.id,
+                    quantity=count,
+                )
             cart_data[slot_id, ticket_id] = cart_values['line_id']
 
         for data in registration_data:

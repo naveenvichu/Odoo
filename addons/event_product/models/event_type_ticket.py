@@ -22,10 +22,15 @@ class EventTypeTicket(models.Model):
         domain=[("service_tracking", "=", "event")], default=_default_product_id)
     currency_id = fields.Many2one(related="product_id.currency_id", string="Currency")
     price = fields.Float(
-        string='Price', compute='_compute_price',
+        string='Ticket Price', compute='_compute_price',
         digits='Product Price', readonly=False, store=True)
     price_reduce = fields.Float(
         string="Price Reduce", compute="_compute_price_reduce",
+        compute_sudo=True, digits='Product Price')
+    linked_product_ids = fields.Many2many('product.product', string="Linked Products")
+    total_price = fields.Float(string='Total Price', compute="_compute_total_price",
+        digits="Product Price")
+    total_price_reduce = fields.Float(string='Total Price Reduce', compute="_compute_price_reduce",
         compute_sudo=True, digits='Product Price')
 
     @api.depends('product_id')
@@ -35,6 +40,14 @@ class EventTypeTicket(models.Model):
                 ticket.price = ticket.product_id.lst_price or 0
             elif not ticket.price:
                 ticket.price = 0
+
+    @api.depends('price', 'linked_product_ids')
+    def _compute_total_price(self):
+        for ticket in self:
+            if ticket.linked_product_ids:
+                ticket.total_price = ticket.price + sum(product.lst_price for product in ticket.linked_product_ids)
+            else:
+                ticket.total_price = ticket.price
 
     @api.depends('product_id')
     def _compute_description(self):
@@ -51,11 +64,12 @@ class EventTypeTicket(models.Model):
     # This field usage should be restricted to the UX, and any use in effective
     # price computation should be replaced by clear calls to the pricelist API
     @api.depends_context(*PRICE_CONTEXT_KEYS)
-    @api.depends('product_id', 'price')
+    @api.depends('total_price')
     def _compute_price_reduce(self):
         for ticket in self:
             contextual_discount = ticket.product_id._get_contextual_discount()
             ticket.price_reduce = (1.0 - contextual_discount) * ticket.price
+            ticket.total_price_reduce = (1.0 - contextual_discount) * ticket.total_price
 
     def _init_column(self, column_name):
         if column_name != "product_id":

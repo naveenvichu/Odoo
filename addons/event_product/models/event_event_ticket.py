@@ -9,8 +9,15 @@ class EventEventTicket(models.Model):
     price_reduce_taxinc = fields.Float(
         string='Price Reduce Tax inc', compute='_compute_price_reduce_taxinc',
         compute_sudo=True)
+    total_price_reduce_taxinc = fields.Float(
+        string='Total Price Reduce Tax inc', compute='_compute_total_price_reduce_taxinc',
+        compute_sudo=True
+    )
     price_incl = fields.Float(
         string='Price include', compute='_compute_price_incl',
+        digits='Product Price', readonly=False, compute_sudo=True)
+    total_price_incl = fields.Float(
+        string='Total Price include', compute='_compute_total_price_incl',
         digits='Product Price', readonly=False, compute_sudo=True)
 
     @api.depends('product_id.active')
@@ -27,6 +34,15 @@ class EventEventTicket(models.Model):
             taxes = tax_ids.compute_all(event.price_reduce, event.event_id.company_id.currency_id, 1.0, product=event.product_id)
             event.price_reduce_taxinc = taxes['total_included']
 
+    def _compute_total_price_reduce_taxinc(self):
+        for event_ticket in self:
+            linked_products_taxes = 0
+            for product in event_ticket.linked_product_ids:
+                tax_ids = product.taxes_id.filtered(lambda r: r.company_id == event_ticket.event_id.company_id)
+                taxes = tax_ids.compute_all(product.price_reduce, event_ticket.event_id.company_id.currency_id, 1.0, product=product.product_id)
+                linked_products_taxes += taxes['total_included']
+            event_ticket.total_price_reduce_taxinc = event_ticket.price_reduce_taxinc + linked_products_taxes
+
     @api.depends('product_id', 'product_id.taxes_id', 'price')
     def _compute_price_incl(self):
         for event in self:
@@ -36,3 +52,13 @@ class EventEventTicket(models.Model):
                 event.price_incl = taxes['total_included']
             else:
                 event.price_incl = 0
+
+    @api.depends('linked_product_ids', 'price_incl')
+    def _compute_total_price_incl(self):
+        for event_ticket in self:
+            linked_products_taxes = 0
+            for product in event_ticket.linked_product_ids:
+                tax_ids = product.taxes_id.filtered(lambda r: r.company_id == event_ticket.event_id.company_id)
+                taxes = tax_ids.compute_all(product.lst_price, event_ticket.event_id.company_id.currency_id, 1.0, product=product.product_id)
+                linked_products_taxes += taxes['total_included']
+            event_ticket.total_price_incl = event_ticket.price_incl + linked_products_taxes
