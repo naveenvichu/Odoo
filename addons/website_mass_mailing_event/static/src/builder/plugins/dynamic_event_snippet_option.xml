@@ -1,0 +1,40 @@
+<templates>
+    <t t-inherit="mass_mailing.massMailingDynamicSnippetOption" t-inherit-mode="extension">
+        <xpath expr="//div" position="after">
+            <BuilderRow label.translate="Select Events" t-if="getElementDataSnippetId() == '.s_dynamic_events'">
+                <BuilderMany2Many 
+                    model="'event.event'"
+                    action="'selectRecordsAction'"
+                    domain="[]"
+                    fields="['id', 'name']"
+                    actionParam="{
+                        model: 'event.event',
+                        fragmentTemplate: 'website_mass_mailing_event.s_dynamic_events_fragment',
+                        fragmentFields: ['display_name', 'date_begin', 'address_inline', 'event_share_url'],
+                    }"
+                />
+            </BuilderRow>
+        </xpath>
+    </t>
+
+    <t t-name="website_mass_mailing_event.s_dynamic_events_fragment">
+        <div class="">
+            <div class="card bg-white rounded" style="border-radius: 5px !important; border-color: rgb(233, 236, 239) !important;">
+                <div class="o_not_editable">
+                    <img class="card-img-top o_editable_media" 
+                        src="/web/image/mass_mailing.s_event_default_image_2" t-attf-alt="{{display_name}} Image"/>
+                </div>
+                <div class="card-body">
+                    <h3 class="card-title">
+                        <span style="font-size: 18px;" t-out="display_name"/>
+                    </h3>
+                    <p><font class="text-o-color-1" t-out="date_begin"/></p>
+                    <p t-out="address_inline"/>
+                    <p>
+                        <a t-att-href="event_share_url" target="_blank" class="btn btn-primary">Register Now</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

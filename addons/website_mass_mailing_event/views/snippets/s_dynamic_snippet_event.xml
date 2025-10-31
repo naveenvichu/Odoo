@@ -1,0 +1,44 @@
+<odoo>
+    <template id="s_events" name="Events (Mailing)">
+        <t t-call="mass_mailing.s_dynamic_snippet" snippet_identifier.f="s_dynamic_events" snippet_class.f="s_mail_block_event o_mail_snippet_general bg-100">
+            <div class="container">
+                <div class="row align-items-center snippet_preview_data">
+                    <div class="o_mail_no_colorpicker col-md-6 pt32 pb32 col-12">
+                        <div class="card bg-white h-100 rounded" style="border-radius: 5px !important; border-color: rgb(233, 236, 239) !important;">
+                            <div class="o_not_editable">
+                                <img class="card-img-top o_editable_media" src="/web/image/mass_mailing.s_event_default_image_1" alt=""/>
+                            </div>
+                            <div class="card-body">
+                                <h3 class="card-title">
+                                    <span style="font-size: 18px;">Select the events you want to display!</span>
+                                </h3>
+                                <p><font class="text-o-color-1">Click on these blocks and select your events on the righthand side.</font></p>
+                                <p>London, United Kingdom</p>
+                                <p>
+                                    <a href="#" target="_blank" class="btn btn-primary">Register Now</a>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="o_mail_no_colorpicker col-md-6 pt32 pb32 col-12">
+                        <div class="card bg-white h-100 rounded" style="border-radius: 5px !important; border-color: rgb(233, 236, 239) !important;">
+                            <div class="o_not_editable">
+                                <img class="card-img-top o_editable_media" src="/web/image/mass_mailing.s_event_default_image_2" alt=""/>
+                            </div>
+                            <div class="card-body">
+                                <h3 class="card-title">
+                                    <span style="font-size: 18px">Event Two</span>
+                                </h3>
+                                <p><font class="text-o-color-1">26 September 2022 - 1:30 PM</font></p>
+                                <p>London, United Kingdom</p>
+                                <p>
+                                    <a href="#" target="_blank" class="btn btn-primary">Register Now</a>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>
