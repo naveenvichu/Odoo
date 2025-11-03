@@ -144,9 +144,6 @@ class CrmTeam(models.Model):
             for membership in memberships:
                 membership.active = membership.user_id in users_current
 
-            # To avoid that the constraints fails for the new missing memberships created after
-            memberships.flush_recordset(['active'])
-
             # add missing memberships
             self.env['crm.team.member'].create([{'crm_team_id': team.id, 'user_id': user.id} for user in users_new])
 

@@ -122,6 +122,7 @@ class CrmTeamMember(models.Model):
         when creating them as chatter is mainly used for information purpose
         (tracked fields).
         """
+        self.flush_model(['active'])  # To ensure that _unique_active_membership is update
         is_membership_multi = self.env['ir.config_parameter'].sudo().get_bool('sales_team.membership_multi')
         if not is_membership_multi:
             self._synchronize_memberships(vals_list)
