@@ -594,10 +594,6 @@ registry.category("web_tour.tours").add("AutofillCashCount", {
             ReceiptScreen.clickNextOrder(),
             ProductScreen.isShown(),
             Chrome.clickMenuOption("Close Register"),
-            {
-                trigger: ".fa-clone.btn-secondary",
-                run: "click",
-            },
             ProductScreen.cashDifferenceIs(0),
         ].flat(),
 });
