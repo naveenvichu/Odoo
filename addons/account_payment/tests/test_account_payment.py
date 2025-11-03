@@ -389,7 +389,6 @@ class TestAccountPayment(AccountPaymentCommon):
             child_partner = self.env['res.partner'].create(
                 {
                     'name': "test_payment_token_for_invoice_partner_is_available",
-                    'is_company': False,
                     'parent_id': self.partner.id,
                 }
             )
