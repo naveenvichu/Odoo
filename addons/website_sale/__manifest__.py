@@ -50,6 +50,7 @@
         'views/account_move_views.xml',
         'views/delivery_carrier_views.xml',
         'views/digest_views.xml',
+        'views/product_attribute_category_views.xml',
         'views/product_attribute_views.xml',
         'views/product_document_views.xml',
         'views/product_feed_views.xml',
@@ -67,6 +68,7 @@
         'views/website_sale_menus.xml',
         'views/website_sale_visitor_views.xml',
         'views/website_views.xml',
+        'views/website_sale_wishlist_template_svg.xml',
 
         # Website snippets
         'templates/snippets/snippets.xml',
@@ -101,6 +103,7 @@
             'website_sale/static/src/snippets/**/*.js',
             'website_sale/static/src/js/tours/tour_utils.js',
             'website_sale/static/src/scss/product_tile.scss',
+            'website_sale/static/src/scss/website_sale.options.scss',
             'website_sale/static/src/scss/website_sale.scss',
             'website_sale/static/src/scss/website_sale_frontend.scss',
             'website_sale/static/src/scss/website_sale_delivery.scss',
@@ -138,8 +141,10 @@
             'sale/static/src/js/sale_utils.js',
             'website_sale/static/src/js/combo_configurator_dialog/*',
             'website_sale/static/src/js/product/*',
+            'website_sale/static/src/js/product_comparison_bottom_bar/*',
             'website_sale/static/src/js/product_configurator_dialog/*',
             'website_sale/static/src/js/product_list/*',
+            'website_sale/static/src/js/product_row/*',
             'website_sale/static/src/js/product_template_attribute_line/*',
             'website_sale/static/src/js/quantity_buttons/*',
 
@@ -192,6 +197,8 @@
             'website_sale/static/src/interactions/**/*',
             'website_sale/static/src/snippets/s_dynamic_snippet_products/dynamic_snippet_products.js',
             'website_sale/static/src/js/website_sale_utils.js',
+            'website_sale/static/src/js/product_comparison_bottom_bar/product_comparison_bottom_bar.js',
+            'website_sale/static/src/js/product_row/product_row.js',
             'website_sale/static/src/js/components/website_sale_image_viewer.js',
             # TODO Find out why these do not work:
             #'website_sale/static/src/snippets/**/*.js',
