@@ -2023,11 +2023,15 @@ class BaseModel(metaclass=MetaModel):
 
         elif field.type == 'many2many':
             if not field.store:
+                # traverse_related, skip last one if not stored
                 if field.related:
-                    # XXX not correct, becase we traverse to the last field
-                    field_sql = field.traverse_related_sql(TableSQL(alias, self, query))
-                    field = field_sql._field
-                    alias = field_sql._table._alias
+                    traverse = TableSQL(alias, self, query)
+                    if field.compute_sudo:
+                        traverse = traverse._sudo()
+                    for fname in field.related.split('.')[:-1]:
+                        traverse = traverse[fname]
+                    alias = traverse.id._table._alias
+                    field = field.related_field
                 else:
                     raise ValueError(f"Group by non-stored many2many field: {groupby_spec!r}")
             # special case for many2many fields: prepare a query on the comodel
