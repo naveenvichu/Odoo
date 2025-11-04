@@ -23,7 +23,10 @@ class TestActivityCommon(TestMailCommon):
     @classmethod
     def setUpClass(cls):
         super(TestActivityCommon, cls).setUpClass()
-        cls.test_record = cls.env['mail.test.activity'].with_context(cls._test_context).create({'name': 'Test'})
+        cls.test_record, cls.test_record_2 = cls.env['mail.test.activity'].create([
+            {'name': 'Test'},
+            {'name': 'Test_2'},
+        ])
         # reset ctx
         cls._reset_mail_context(cls.test_record)
 
@@ -692,6 +695,106 @@ class TestActivityMixin(TestActivityCommon):
         with self.with_user('employee'):
             record = self.env['mail.test.activity'].search([('my_activity_date_deadline', '=', date_today)])
             self.assertEqual(test_record_1, record)
+
+
+@tests.tagged("mail_activity", "post_install", "-at_install")
+class TestActivitySystray(TestActivityCommon):
+    """Test for systray_get_activities"""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.test_lead_records = cls.env['mail.test.multi.company.with.activity'].create([
+            {'name': 'Test Lead 1'},
+            {'name': 'Test Lead 2'},
+            {'name': 'Test Lead 3 (to remove)'}
+        ])
+        cls.deleted_record = cls.test_lead_records[2]
+        cls.dt_reference = datetime(2024, 1, 15, 8, 0, 0)
+
+        # records and leads and free activities
+        # have 1 record (or activity) for today, one for tomorrow
+        cls.test_activities = cls.env['mail.activity']
+        for record, summary, dt in (
+            (cls.test_record, "Summary Today'", cls.dt_reference),
+            (cls.test_record_2, "Summary Tomorrow'", cls.dt_reference + timedelta(days=1)),
+            (cls.test_lead_records[0], "Summary Today'", cls.dt_reference),
+            (cls.test_lead_records[1], "Summary Tomorrow'", cls.dt_reference + timedelta(days=1)),
+            (cls.test_lead_records[2], "Summary Tomorrow'", cls.dt_reference + timedelta(days=1)),
+        ):
+            cls.test_activities += record.with_user(cls.user_employee).activity_schedule(
+                "test_mail.mail_act_test_todo_generic",
+                date_deadline=dt.date(),
+                summary=summary,
+                user_id=cls.user_employee.id,
+            )
+        cls.test_lead_activities = cls.test_activities[2:]
+
+        # add atttachments on lead-like test records
+        cls.lead_act_attachments = cls.env['ir.attachment'].create(
+            cls._generate_attachments_data(1, 'mail.activity', cls.test_lead_activities[-3]) +
+            cls._generate_attachments_data(1, 'mail.activity', cls.test_lead_activities[-2]) +
+            cls._generate_attachments_data(1, 'mail.activity', cls.test_lead_activities[-1])
+        )
+
+        # In the mean time, some FK deletes the record where the message is
+        # scheduled, skipping its unlink() override
+        cls.env.cr.execute(
+            f"DELETE FROM {cls.test_lead_records._table} WHERE id = %s", (cls.deleted_record.id,)
+        )
+        cls.env.invalidate_all()
+
+    @users("employee")
+    def test_systray_activities_for_various_records(self):
+        """Check that activities made on archived or not archived records, as
+        well as on removed record, to check systray activities behavior and
+        robustness. """
+        # archive record 1
+        self.test_record.action_archive()
+        self.assertFalse(self.test_activities[0].exists())
+
+        with freeze_time(self.dt_reference):
+            data = self.env['res.users'].with_user(self.user_employee).systray_get_activities()
+        self.assertEqual(len(data), 2, 'Should have activities for 2 test models')
+        for model_name, msg, (exp_total, exp_today, exp_planned, exp_overdue) in [
+            (self.test_record._name, 'Archiving removes activities', (0, 0, 1, 0)),
+            (self.test_lead_records._name, 'Planned do not count in total', (1, 1, 1, 0)),
+        ]:
+            with self.subTest(model_name=model_name, msg=msg):
+                group_values = next(values for values in data if values['model'] == model_name)
+                self.assertEqual(group_values['total_count'], exp_total)
+                self.assertEqual(group_values['today_count'], exp_today)
+                self.assertEqual(group_values['planned_count'], exp_planned)
+                self.assertEqual(group_values['overdue_count'], exp_overdue)
+
+        # check search results with removed records
+        self.env.invalidate_all()
+        test_with_removed = self.env['mail.activity'].sudo().search([
+            ('id', 'in', self.test_activities.ids),
+            ('res_model', '=', self.test_lead_records._name),
+        ])
+        self.assertEqual(len(test_with_removed), 3, 'Without ACL check, activities linked to removed records are kept')
+        test_with_removed = self.env['mail.activity'].search([
+            ('id', 'in', self.test_activities.ids),
+            ('res_model', '=', self.test_lead_records._name),
+        ])
+        self.assertEqual(len(test_with_removed), 2, 'Should filter out activities linked to removed records')
+
+        # be sure activities on removed records do not crash when managed, and that
+        # lost attachments are removed as well
+        self.env.invalidate_all()
+        lead_activities = self.test_lead_activities.with_user(self.user_employee)
+        lead_act_attachments = self.lead_act_attachments.with_user(self.user_employee)
+        self.assertEqual(len(lead_activities), 3, 'Simulate UI where activities are still displayed even if record removed')
+        self.assertEqual(len(lead_act_attachments), 3, 'Simulate UI where activities are still displayed even if record removed')
+        messages, _next_activities = lead_activities._action_done()
+        self.assertEqual(len(messages), 2, 'Should have posted one message / live record')
+        self.assertFalse(lead_activities.exists(), 'Mark done should unlink activities')
+        self.assertEqual(
+            set(lead_act_attachments.exists().mapped('res_id')), set(messages.ids),
+            'Mark done should clean up attachments linked to removed record, and linked other attachments to messages')
+        self.assertEqual(
+            set(lead_act_attachments.exists().mapped('res_model')), set(['mail.message'] * 2))
 
 
 @tests.tagged('mail_activity')
