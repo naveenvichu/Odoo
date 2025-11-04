@@ -45,16 +45,44 @@ class ProductTemplate(models.Model):
         tracking=True,
         help="Ordered Quantity: Invoice quantities ordered by the customer.\n"
              "Delivered Quantity: Invoice quantities delivered to the customer.")
+    manual_optional_product_ids = fields.Many2many(
+        string="Optional Products",
+        help="Optional Products are suggested "
+             "whenever the customer hits *Add to Cart* (cross-sell strategy, "
+             "e.g. for computers: warranty, software, etc.).",
+        comodel_name='product.template',
+        relation='product_optional_manual_rel',
+        column1='src_id',
+        column2='dest_id',
+        check_company=True,
+    )
+    auto_optional_product_ids = fields.Many2many(
+        string="Optional Products (automatically generated)",
+        help="Optional Products based on sales history",
+        comodel_name='product.template',
+        relation='product_optional_auto_rel',
+        column1='src_id',
+        column2='dest_id',
+        check_company=True,
+    )
+    # TODO-PDA script to move data from optional_product_ids to manual_optional_product_ids
     optional_product_ids = fields.Many2many(
         comodel_name='product.template',
         relation='product_optional_rel',
         column1='src_id',
         column2='dest_id',
-        string="Optional Products",
-        help="Optional Products are suggested "
-             "whenever the customer hits *Add to Cart* (cross-sell strategy, "
-             "e.g. for computers: warranty, software, etc.).",
-        check_company=True)
+        compute='_compute_manual_or_auto_optional_product_ids',
+        check_company=True,
+    )
+
+    # === COMPUTE METHODS ===#
+
+    @api.depends('manual_optional_product_ids', 'auto_optional_product_ids')
+    def _compute_manual_or_auto_optional_product_ids(self):
+        for template in self:
+            template.optional_product_ids = (
+                    template.manual_optional_product_ids or template.auto_optional_product_ids
+            )
 
     @api.depends('invoice_policy', 'sale_ok', 'service_tracking')
     def _compute_product_tooltip(self):

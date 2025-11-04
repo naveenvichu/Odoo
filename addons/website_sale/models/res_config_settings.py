@@ -25,6 +25,12 @@ class ResConfigSettings(models.TransientModel):
         implied_group='website_sale.group_product_feed',
         group='base.group_user',
     )
+    group_suggested_products_autocomplete = fields.Boolean(
+        string="Automate suggestions",
+        implied_group='website_sale.group_suggested_products_autocomplete',
+        group='base.group_user',
+        help="Dynamically add optional and alternative products",
+    )
 
     # Modules
     module_website_sale_autocomplete = fields.Boolean("Address Autocomplete")
@@ -120,6 +126,15 @@ class ResConfigSettings(models.TransientModel):
                 )
             ):
                 website._populate_product_feeds()
+        # Activate / deactivate the automation of suggested products
+        suggested_products_cron = self.env['ir.cron'].sudo().env.ref(
+            'website_sale.ir_cron_complete_optional_alternative_products'
+        )
+        if self.group_suggested_products_autocomplete:
+            suggested_products_cron.active = True
+            suggested_products_cron.method_direct_trigger()
+        elif not self.group_suggested_products_autocomplete:
+            suggested_products_cron.active = False
 
     # === ACTION METHODS === #
 

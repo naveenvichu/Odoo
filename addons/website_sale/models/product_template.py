@@ -1,8 +1,10 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 import logging
+import random
 from collections import defaultdict
 
+from dateutil.relativedelta import relativedelta
 from werkzeug import urls
 
 from odoo import _, api, fields, models
@@ -75,15 +77,34 @@ class ProductTemplate(models.Model):
         sanitize_attributes=False,
         sanitize_form=False,
     )
-
-    alternative_product_ids = fields.Many2many(
+    # TODO-PDA check_company needed?
+    manual_alternative_product_ids = fields.Many2many(
         string="Alternative Products",
+        help="Suggest alternatives to your customer (upsell strategy)."
+             " Those products show up on the product page.",
+        comodel_name='product.template',
+        relation='product_alternative_manual_rel',
+        column1='src_id',
+        column2='dest_id',
+        check_company=True,
+    )
+    auto_alternative_product_ids = fields.Many2many(
+        string="Alternative Products (generated automatically)",
+        help="Alternative products based on common categories and attributes.",
+        comodel_name='product.template',
+        relation='product_alternative_auto_rel',
+        column1='src_id',
+        column2='dest_id',
+        check_company=True,
+    )
+    # TODO-PDA script to move data from alternative_product_ids to manual_alternative_product_ids
+    alternative_product_ids = fields.Many2many(
         comodel_name='product.template',
         relation='product_alternative_rel',
-        column1='src_id', column2='dest_id',
+        column1='src_id',
+        column2='dest_id',
+        compute='_compute_manual_or_auto_alternative_product_ids',
         check_company=True,
-        help="Suggest alternatives to your customer (upsell strategy)."
-            " Those products show up on the product page.",
     )
     accessory_product_ids = fields.Many2many(
         string="Accessory Products",
@@ -201,6 +222,13 @@ class ProductTemplate(models.Model):
 
     #=== COMPUTE METHODS ===#
 
+    @api.depends('alternative_product_ids', 'auto_alternative_product_ids')
+    def _compute_manual_or_auto_alternative_product_ids(self):
+        for template in self:
+            template.alternative_product_ids = (
+                    template.manual_alternative_product_ids or template.auto_alternative_product_ids
+            )
+
     @api.depends('is_published')
     def _compute_publish_date(self):
         """Set `publish_date` to the moment of (re-)publishing."""
@@ -280,6 +308,96 @@ class ProductTemplate(models.Model):
     def _get_website_alternative_product(self):
         domain = self.env['website'].sale_product_domain()
         return self.alternative_product_ids.filtered_domain(domain)
+
+    @api.model
+    def _complete_suggested_products(self):
+        """Complete alternative and optional products for all salable and published procucts.
+        - Alternative products: with up to 4 products sharing similar characteristics
+        - Optional products: with up to 2 products bought together with the main product."""
+        products = self.search([('sale_ok', '=', True), ('is_published', '=', True)])
+        for product in products:
+            other_products = products.filtered_domain([('id', '!=', product.id)])
+            product.auto_alternative_product_ids = product._get_similar_products(other_products, 4)
+            product.auto_optional_product_ids = product._get_bought_together_products(other_products, 2)
+
+    def _get_similar_products(self, other_products, max_products):
+        """Get similar products based on the categories and attributes shared with initial product.
+        - Categories weight = 0.8, at least one category in common
+        - Attributes weight = 0.2
+        """
+        scores = []
+        categories_a = set(self.public_categ_ids.ids)
+        attributes_a = set(
+            self.valid_product_template_attribute_line_ids
+            .mapped('product_template_value_ids').mapped('display_name')
+        )
+        other_products_sharing_categories = other_products.filtered_domain([
+            ('public_categ_ids', 'in', list(categories_a)),
+        ])
+
+        for product_b in other_products_sharing_categories:
+            categories_b = set(product_b.public_categ_ids.ids)
+            attributes_b = set(
+                product_b.valid_product_template_attribute_line_ids
+                .mapped('product_template_value_ids').mapped('display_name')
+            )
+            # Jaccard coefficient (A and B / A or B)
+            intersection_cat = categories_a & categories_b
+            union_cat = categories_a | categories_b
+            similar_categories = len(intersection_cat) / len(union_cat) if union_cat else 0
+            intersection_attr = attributes_a & attributes_b
+            union_attr = attributes_a | attributes_b
+            similar_attributes = len(intersection_attr) / len(union_attr) if union_attr else 0
+            score = 0.8 * similar_categories + 0.2 * similar_attributes
+
+            scores.append((product_b, score))
+
+        # Shuffle equal scores to avoid returning always the same top products
+        random.shuffle(scores)
+        scores = sorted(scores, key=lambda x: x[1], reverse=True)[:max_products]
+
+        # Return the product templates with the highest score
+        return self.env['product.template'].browse([p.id for p, score in scores])
+
+    def _get_bought_together_products(self, other_products, max_products):
+        """Get products that are bought together with initial product.
+        Products bought together in at least 2 sale orders dated within 12 months."""
+        today = fields.Date.today()
+        batch_size = 6  # months
+        max_batches = 10  # 5 years
+        products_count = {}
+
+        for batch_index in range(max_batches):
+            end_date = today - relativedelta(months=batch_index * batch_size)
+            start_date = end_date - relativedelta(months=batch_size)
+            orders_with_product_a = self.env['sale.order'].search([
+                ('date_order', '>=', start_date),
+                ('date_order', '<', end_date),
+                ('state', '=', 'sale'),
+                ('order_line.product_id.product_tmpl_id', '=', self.id),
+            ])
+            for order in orders_with_product_a:
+                other_products = (
+                    order.order_line.mapped('product_id').mapped('product_tmpl_id')
+                    .filtered_domain([('id', 'in', other_products.ids)])
+                )
+                for product in other_products:
+                    if product.id not in products_count:
+                        products_count[product.id] = 0
+                    products_count[product.id] += 1
+
+            qualified_products = {pid: count for pid, count in products_count.items() if count >= 2}
+            if len(qualified_products) >= max_products:
+                break
+
+        # Filter the products that have been bought together at least 2 times
+        products_count = {pid: count for pid, count in products_count.items() if count >= 2}
+        # Shuffle equal scores to avoid returning always the same top products
+        products_list = list(products_count.items())
+        random.shuffle(products_list)
+        products_count = sorted(products_list, key=lambda x: x[1], reverse=True)[:max_products]
+        # Return the product templates with the highest occurence
+        return self.env['product.template'].browse([pid for pid, count in products_count])
 
     def _has_no_variant_attributes(self):
         """Return whether this `product.template` has at least one no_variant
