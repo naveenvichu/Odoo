@@ -25,3 +25,10 @@
         }
     }
 }
+
+[contenteditable="true"] {
+    font[class^="text-o-"] a,
+    font[style*="color"] a {
+        color: inherit !important;
+    }
+}
