@@ -56,6 +56,7 @@ import { closestScrollableY } from "@web/core/utils/scrolling";
  * @property {(node: Node, newNode: Node) => Cursors} remapNode
  * @property {(node: Node, newOffset: number) => Cursors} setOffset
  * @property {(node: Node, shiftOffset: number) => Cursors} shiftOffset
+ * @property {() => Object} getState
  */
 
 /**
@@ -674,6 +675,9 @@ export class SelectionPlugin extends Plugin {
                         cursor.offset += shiftOffset;
                     }
                 });
+            },
+            getState() {
+                return { anchor, focus };
             },
         };
     }
