@@ -6,6 +6,8 @@ import { Operation } from "@web/model/relational_model/operation";
 import { Field, fieldVisualFeedback } from "@web/views/fields/field";
 
 import { Component } from "@odoo/owl";
+import { formatDate } from "@web/views/fields/formatters";
+const { DateTime } = luxon;
 
 export class ListConfirmationDialog extends Component {
     static template = "web.ListView.ConfirmationModal";
@@ -52,8 +54,18 @@ export class ListConfirmationDialog extends Component {
     }
 
     get showTip() {
+        return this.showDateTip || this.showNumberTip;
+    }
+
+    get showNumberTip() {
         return this.props.fields.some((field) =>
             ["monetary", "integer", "float"].includes(field.fieldNode?.type)
+        );
+    }
+
+    get showDateTip() {
+        return this.props.fields.some((field) =>
+            ["date", "datetime"].includes(field.fieldNode?.type)
         );
     }
 
@@ -91,5 +103,13 @@ export class ListConfirmationDialog extends Component {
 
     isValueOperation(field) {
         return this.props.changes[field.name] instanceof Operation;
+    }
+
+    get today() {
+        return formatDate(DateTime.now());
+    }
+
+    get future() {
+        return formatDate(DateTime.now().plus({ days: 2 }));
     }
 }
