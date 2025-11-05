@@ -753,8 +753,6 @@ class TestUi(TestPointOfSaleHttpCommon):
             has a tax set on it.
         """
 
-        if not self.env["ir.module.module"].search([("name", "=", "pos_discount"), ("state", "=", "installed")]):
-            self.skipTest("pos_discount module is required for this test")
         LoyaltyProgram = self.env['loyalty.program']
         (LoyaltyProgram.search([])).write({'pos_ok': False})
 
@@ -1105,8 +1103,6 @@ class TestUi(TestPointOfSaleHttpCommon):
         self.start_pos_tour("PosLoyalty2DiscountsSpecificGlobal")
 
     def test_specific_product_discount_with_global_discount(self):
-        if self.env['ir.module.module']._get('pos_discount').state != 'installed':
-            self.skipTest("pos_discount module is required for this test")
 
         self.env['loyalty.program'].search([]).write({'active': False})
 
