@@ -40,8 +40,6 @@ if typing.TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
     from odoo.orm.environments import Transaction
 
-    T = typing.TypeVar('T')
-
     # when type checking, the BaseCursor exposes methods of the psycopg cursor
     _CursorProtocol = psycopg2.extensions.cursor
 else:
@@ -249,7 +247,7 @@ class BaseCursor(_CursorProtocol):
         """ Return all rows as dicts (column_name -> value). """
         raise NotImplementedError
 
-    def split_for_in_conditions(self, ids: Iterable[T], size: int = 0) -> Iterator[tuple[T, ...]]:
+    def split_for_in_conditions[T](self, ids: Iterable[T], size: int = 0) -> Iterator[tuple[T, ...]]:
         """Split a list of identifiers into one or more smaller tuples
            safe for IN conditions, after uniquifying them."""
         warnings.warn("Deprecated since 19.0, use split_every(cr.IN_MAX, ids)", DeprecationWarning)

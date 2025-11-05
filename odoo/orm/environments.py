@@ -31,8 +31,6 @@ if typing.TYPE_CHECKING:
     from .identifiers import IdType, NewId
     from .types import BaseModel, Field
 
-    M = typing.TypeVar('M', bound=BaseModel)
-
 _logger = logging.getLogger('odoo.api')
 
 MAX_FIXPOINT_ITERATIONS = 10
@@ -838,7 +836,7 @@ class Cache:
                 break
         return vals
 
-    def get_records_different_from(self, records: M, field: Field, value: typing.Any) -> M:
+    def get_records_different_from[M: BaseModel](self, records: M, field: Field, value: typing.Any) -> M:
         """ Return the subset of ``records`` that has not ``value`` for ``field``. """
         warnings.warn("Since 19.0, becomes internal function of fields", DeprecationWarning)
         return field._filter_not_equal(records, value)
