@@ -2,6 +2,13 @@
 <templates xml:space="preserve">
 
 <t t-name="html_builder.ImageToolOption">
+    <BuilderRow label.translate="Transform" level="1" preview="false">
+        <BuilderButton title.translate="Crop image" action="'cropImage'" icon="'fa-crop'" id="'cropImage'" />
+        <BuilderButton title.translate="Reset crop" action="'resetCrop'" t-if="this.isActiveItem('cropImage')">Reset</BuilderButton>
+        <ImageTransformOption t-if="!state.isImageAnimated" />
+    </BuilderRow>
+    <ImageFilterOption level="1"/>
+    <ImageFormatOption level="1"/>
     <ImageShapeOption />
     <BuilderRow label.translate="Description"
         tooltip.translate="'Alt tag' specifies an alternate text for an image, if the image cannot be displayed (slow connection, missing image, screen reader ...).">
@@ -16,12 +23,6 @@
             attributeAction="'title'"
             placeholder.translate="Title tag" />
     </BuilderRow>
-    <BuilderRow label.translate="Transform" preview="false">
-        <BuilderButton title.translate="Crop image" action="'cropImage'" icon="'fa-crop'" id="'cropImage'" />
-        <BuilderButton title.translate="Reset crop" action="'resetCrop'" t-if="this.isActiveItem('cropImage')">Reset</BuilderButton>
-        <ImageTransformOption t-if="!state.isImageAnimated" />
-    </BuilderRow>
-    <ImageFilterOption />
     <BuilderRow label.translate="Size">
         <BuilderButtonGroup styleAction="'width'">
             <BuilderButton styleActionValue="''" title.translate="Resize Default">Default</BuilderButton>
@@ -30,7 +31,6 @@
             <BuilderButton styleActionValue="'100%'" title.translate="Resize Full">100%</BuilderButton>
         </BuilderButtonGroup>
     </BuilderRow>
-    <ImageFormatOption />
 </t>
 
 <t t-name="html_builder.ImageAndFaOption">
