@@ -166,6 +166,11 @@ class ProductTemplate(models.Model):
     )
     description = fields.Html(index='trigram')
     description_sale = fields.Text(index='trigram')
+    product_price_ids = fields.One2many(
+        comodel_name='product.product.price',
+        inverse_name='product_tmpl_id',
+        string="Pricelist Prices"
+    )
 
     # === INDEXES === #
 
@@ -864,10 +869,14 @@ class ProductTemplate(models.Model):
                 Domain('product_tag_ids', 'in', tags),
                 Domain('product_variant_ids.additional_product_tag_ids', 'in', tags),
             ]))
-        if min_price:
-            domains.append([('list_price', '>=', min_price)])
-        if max_price:
-            domains.append([('list_price', '<=', max_price)])
+        if min_price or max_price:
+            price_domain = Domain('pricelist_id', 'in', request.pricelist_id)
+            if min_price:
+                price_domain |= Domain('list_price', '>=', min_price)
+            if max_price:
+                price_domain |= Domain('list_price', '<=', max_price)
+            product_ids = self.env['product.product.price'].search_fetch(price_domain, ['id'])
+            domains.append([('id', 'in', product_ids)])
         if attribute_value_dict:
             domains.extend(self._get_attribute_value_domain(attribute_value_dict))
         search_fields = ['name', 'default_code', 'variants_default_code']

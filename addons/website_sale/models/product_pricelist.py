@@ -66,8 +66,20 @@ class ProductPricelist(models.Model):
                 self = self.with_context(default_company_id=vals['company_id'])
         pricelists = super().create(vals_list)
         if pricelists:
+            pricelists._create_product_price_from_pricelists()
             self.env.registry.clear_cache()
         return pricelists
+
+    def _create_product_price_from_pricelists(self):
+        """Create product.product.price records for all products for given pricelists."""
+        all_products = self.env['product.product'].search([])
+        ProductPrice = self.env['product.product.price']
+        for pricelist_id in self:
+            ProductPrice.create([{
+                'product_product_id': product.id,
+                'pricelist_id': pricelist_id.id,
+            } for product in all_products])
+        ProductPrice._run_cron_calculate_price_for_pricelist_products()
 
     def write(self, vals):
         res = super().write(vals)
