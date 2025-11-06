@@ -62,7 +62,7 @@ class PaymentTransaction(models.Model):
             self.currency_id.name, self.currency_id.decimal_places
         )
 
-        return {
+        payload = {
             'description': self.reference,
             'amount': {
                 'currency': self.currency_id.name,
@@ -77,6 +77,60 @@ class PaymentTransaction(models.Model):
             'redirectUrl': f'{redirect_url}?ref={self.reference}',
             'webhookUrl': f'{webhook_url}?ref={self.reference}',
         }
+
+        if self.payment_method_code in {'klarna', 'in3'}:
+            payload['billingAddress'] = self._prepare_billing_address()
+            payload['lines'] = self._prepare_order_lines(decimal_places)
+
+        return payload
+
+    def _prepare_billing_address(self):
+        name_parts = (self.partner_name or "").split()
+        return {
+            "givenName": name_parts[0] if name_parts else "John",
+            "familyName": name_parts[1] if len(name_parts) > 1 else "Doe",
+            "streetAndNumber": self.partner_address or "Main Street 1",
+            "postalCode": self.partner_zip or "1234AB",
+            "city": self.partner_city or "Default City",
+            "country": (self.partner_country_id.code or "IT").upper(),
+            "email": self.partner_email or "john.doe@example.com",
+        }
+
+    def _prepare_order_lines(self, decimal_places):
+        lines = []
+        order_lines = self.sale_order_ids.order_line if self.sale_order_ids else []
+        if not order_lines:
+            return [{
+                "description": 'Odoo purchase',
+                "quantity": 1,
+                "unitPrice": {
+                    "currency": self.currency_id.name,
+                    "value": f"{self.amount:.{decimal_places}f}"
+                },
+                "totalAmount": {
+                    "currency": self.currency_id.name,
+                    "value": f"{self.amount:.{decimal_places}f}"
+                },
+            }]
+
+        for line in order_lines:
+            total_incl = line.price_total
+            unit_price_incl = total_incl / line.product_uom_qty if line.product_uom_qty else total_incl
+
+            lines.append({
+            "description": line.name[:250],
+            "quantity": int(line.product_uom_qty or 1),
+            "unitPrice": {
+                "currency": self.currency_id.name,
+                "value": f"{unit_price_incl:.{decimal_places}f}",
+            },
+            "totalAmount": {
+                "currency": self.currency_id.name,
+                "value": f"{total_incl:.{decimal_places}f}",
+            },
+        })
+
+        return lines
 
     @api.model
     def _extract_reference(self, provider_code, payment_data):
