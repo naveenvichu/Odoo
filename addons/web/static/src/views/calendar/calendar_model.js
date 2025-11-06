@@ -416,7 +416,7 @@ export class CalendarModel extends Model {
                 context[`default_${fieldName}`] = rawRecord[fieldName];
             }
         }
-        if (["month", "year"].includes(scale)) {
+        if (["year"].includes(scale)) {
             context[`default_${fieldMapping.all_day || "allday"}`] = true;
         }
 

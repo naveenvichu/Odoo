@@ -70,7 +70,10 @@ export class CalendarCommonRenderer extends Component {
     setup() {
         this.fc = useFullCalendar("fullCalendar", this.props.isDisabled ? this.disabledOptions : this.interactiveOptions);
         this.clickTimeoutId = null;
-        this.popover = useCalendarPopover(this.constructor.components.Popover);
+        this.popover = useCalendarPopover(
+            this.constructor.components.Popover,
+            this.props.model.scale === "day" ? "bottom" : "right"
+        );
         this.timeFormat = is24HourFormat() ? "HH:mm" : "hh:mm a";
         useBus(this.props.model.bus, "SCROLL_TO_CURRENT_HOUR", () =>
             this.fc.api.scrollToTime(`${luxon.DateTime.local().hour - 2}:00:00`)
@@ -226,6 +229,25 @@ export class CalendarCommonRenderer extends Component {
         const { records } = this.props.model.data;
         return Object.values(records).map((r) => this.convertRecordToEvent(r))
     }
+    convertDateToDatetimeInfo(info) {
+        // Converts the calendar event info from a date range to a datetime range.
+        const default_start = DateTime.fromObject({ hour: 8 });
+        const default_end = DateTime.fromObject({ hour: 18 });
+        if (info.date) {
+            // Date Click
+            info.date.setHours(default_start.hour, 0, 0, 0);
+            info.dateStr = default_start.toISO();
+        } else {
+            // Multiple Date Selection
+            info.start.setHours(default_start.hour, 0, 0, 0);
+            info.end.setHours(default_end.hour, 0, 0, 0);
+            info.end.setDate(info.end.getDate() - 1);
+            info.startStr = default_start.toISO();
+            info.endStr = default_end.toISO();
+        }
+        info.allDay = false;
+        return info;
+    }
     convertRecordToEvent(record) {
         return convertRecordToEvent(record);
     }
@@ -252,6 +274,9 @@ export class CalendarCommonRenderer extends Component {
         this.highlightEvent(info.event, "o_cw_custom_highlight");
     }
     onDateClick(info) {
+        if (this.props.model.scale === "month") {
+            info = this.convertDateToDatetimeInfo(info);
+        }
         this.props.createRecord(this.fcEventToRecord(info));
     }
     getDayCellClassNames(info) {
@@ -356,6 +381,9 @@ export class CalendarCommonRenderer extends Component {
     async onSelect(info) {
         info.jsEvent.preventDefault();
         this.popover.close();
+        if (this.props.model.scale === "month") {
+            this.convertDateToDatetimeInfo(info);
+        }
         await this.props.createRecord(this.fcEventToRecord(info));
         this.fc.api.unselect();
     }

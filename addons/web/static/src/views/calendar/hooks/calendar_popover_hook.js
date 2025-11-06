@@ -3,10 +3,10 @@ import { useService } from "@web/core/utils/hooks";
 
 import { useComponent, useExternalListener } from "@odoo/owl";
 
-export function useCalendarPopover(component) {
+export function useCalendarPopover(component, position = "right") {
     const owner = useComponent();
     let popoverClass = "";
-    const popoverOptions = { position: "right", onClose: cleanup };
+    const popoverOptions = { position: position, onClose: cleanup };
     Object.defineProperty(popoverOptions, "popoverClass", { get: () => popoverClass });
     const popover = usePopover(component, popoverOptions);
     const dialog = useService("dialog");
