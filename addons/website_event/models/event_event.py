@@ -51,7 +51,7 @@ class EventEvent(models.Model):
             Note that the EventEvent is however always available via its link.""")
     website_published = fields.Boolean(tracking=True)
     website_menu = fields.Boolean(
-        string='Website Menu',
+        string='Menu',
         compute='_compute_website_menu', precompute=True, readonly=False, store=True,
         help="Allows to display and manage event-specific menus on website.")
     menu_id = fields.Many2one('website.menu', 'Event Menu', copy=False)
