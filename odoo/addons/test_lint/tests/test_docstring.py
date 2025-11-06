@@ -95,7 +95,7 @@ def extract_docstring_params(doctree):
     types = {}
     rtype = inspect._empty
 
-    field_lists = [node for node in doctree if node.tagname == 'field_list']
+    field_lists = [node for node in doctree if node.tagname in ('docinfo', 'field_list')]
     for field_list in field_lists:
         for field in field_list:
             field_name, field_body = field.children
