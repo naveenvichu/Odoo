@@ -7,6 +7,15 @@
     }
 }
 
+.o_worklocation_span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-wrap: nowrap;
+    max-width: 4rem;
+    margin-right: 1rem;
+}
+
 .o_worklocation_line {
     height: 3px;
 }
@@ -28,6 +37,18 @@
 .fc-timeGridDay-view {
     .o_worklocation_btn {
         margin-top: 0px;
+    }
+}
+
+.fc-col-header-cell:hover {
+    .wl_action{
+        opacity: 100 !important;
+    }
+}
+
+@include media-breakpoint-down(xl) {
+    .location_xl_hide {
+        display: none !important;
     }
 }
 
@@ -64,10 +85,17 @@
             background-color: $-color-subtle;
             border-color:  $-color-subtle !important;
         }
+        .wl_action {
+          cursor: pointer;
+        }
     }
     .o_homework_single {
         .wl_color_#{$-i - 1} {
             background-color: $-color-subtle;
         }
+    }
+    .wl_outline_#{$-i - 1}:hover {
+        outline: 2px solid lighten($-color-subtle, 10%);
+        border-radius: 4px;
     }
 }

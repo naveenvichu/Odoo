@@ -57,10 +57,11 @@ patch(AttendeeCalendarController.prototype, {
             super.deleteRecord(...arguments)
         }
     },
-    openWorkLocationWizard(startDate) {
+    openWorkLocationWizard(startDate, location_id = undefined) {
         this.action.doAction('hr_homeworking_calendar.set_location_wizard_action',{
             additionalContext: {
                 'default_date': serializeDate(startDate),
+                'default_work_location_id': location_id,
                 'dialog_size': 'medium',
             },
             onClose: async () => {

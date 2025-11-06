@@ -33,12 +33,7 @@ export class BadgeSelectionWithIconsField extends BadgeSelectionField {
     async setup() {
         this.type = this.props.record.fields[this.props.name].type;
         this.specialData = useSpecialData(async (orm, props) => {
-            const domain = getFieldDomain(props.record, props.name, props.domain);
-            const { relation } = props.record.fields[props.name];
-            const ret = await orm.call(relation, "search_read", [], {
-                domain: domain,
-                fields: ["id", "name", props.iconField],
-            });
+            const ret = await this.GetFieldsWithIcon(props, orm);
             return ret.map((opt) => {
                 const option = Object.values(opt);
                 if (!option[2]) {
@@ -47,6 +42,16 @@ export class BadgeSelectionWithIconsField extends BadgeSelectionField {
                 return option;
             });
         });
+    }
+
+    async GetFieldsWithIcon(props, orm) {
+        const domain = getFieldDomain(props.record, props.name, props.domain);
+        const {relation} = props.record.fields[props.name];
+        const ret = await orm.call(relation, "search_read", [], {
+            domain: domain,
+            fields: ["id", "name", props.iconField],
+        });
+        return ret;
     }
 }
 

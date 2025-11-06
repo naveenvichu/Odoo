@@ -48,9 +48,10 @@ patch(AttendeeCalendarCommonRenderer.prototype, {
             if (!worklocations.id) {
                 worklocations = worklocations[location] && worklocations[location].find(wl => wl.id == id);
             }
-            if (worklocations) {
+            if (worklocations && worklocations.userId !== user.userId) {
                 return this.openPopover(target, worklocations);
             }
+            return this.props.openWorkLocationWizard(date, worklocations.work_location_id);
         }
         return this.props.openWorkLocationWizard(date);
     },
