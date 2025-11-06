@@ -70,6 +70,7 @@ export class FontPlugin extends Plugin {
         "dom",
         "format",
         "lineBreak",
+        "delete",
     ];
     resources = {
         font_items: [
@@ -553,7 +554,7 @@ export class FontPlugin extends Plugin {
             return;
         }
         // Check if unremovable.
-        if (this.getResource("unremovable_node_predicates").some((p) => p(closestHandledElement))) {
+        if (this.dependencies.delete.isUnremovable(closestHandledElement)) {
             return;
         }
         const baseContainer = this.dependencies.baseContainer.createBaseContainer();
