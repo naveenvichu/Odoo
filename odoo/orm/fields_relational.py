@@ -470,6 +470,12 @@ class Many2one(_Relational):
             )
         return sql_field
 
+    def property_to_sql(self, field_sql: SQL, property_name: str, model: BaseModel, alias: str, query: Query) -> SQL:
+        # accessing a property on a many2one traverses the model
+        # we can do this because it keeps the cardinality of the query the same
+        cotable = self.join(model, alias, query)
+        return cotable[property_name]
+
     def condition_to_sql(self, field_expr: str, operator: str, value, model: BaseModel, alias: str, query: Query) -> SQL:
         if operator not in ('any', 'not any', 'any!', 'not any!') or field_expr != self.name:
             # for other operators than 'any', just generate condition based on column type
