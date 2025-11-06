@@ -43,7 +43,7 @@ class EventEvent(models.Model):
                                       search="_search_is_participating")
     # website
     is_visible_on_website = fields.Boolean(string="Visible On Website", compute='_compute_is_visible_on_website', search='_search_is_visible_on_website')
-    event_register_url = fields.Char('Event Registration Link', compute='_compute_event_register_url')
+    event_register_url = fields.Char('Registration Link', compute='_compute_event_register_url')
     website_visibility = fields.Selection(
         [('public', 'Public'), ('link', 'Via a Link'), ('logged_users', 'Logged Users')],
         string="Website Visibility", required=True, default='public', tracking=True,
