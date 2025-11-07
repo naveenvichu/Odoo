@@ -503,7 +503,15 @@
                     <t t-set="product_uoms" t-value="product._get_available_uoms()"/>
                     <t t-foreach="product_uoms" t-as="uom">
                         <t t-set="is_main_uom" t-value="uom.id == product.uom_id.id"/>
-                        <li t-attf-class="o_variant_pills border btn m-0 cursor-pointer #{'active border-primary text-primary-emphasis bg-primary-subtle' if is_main_uom else ''}">
+                        <t
+                            t-set="has_different_packaging_prices"
+                            t-value="combination_info['packaging_prices'][uom.id] != combination_info['packaging_prices'][product.uom_id.id]"
+                        />
+                        <t t-set="show_packaging_price" t-value="has_different_packaging_prices or not is_main_uom"/>
+                        <li
+                            t-attf-class="o_variant_pills border btn m-0 cursor-pointer #{'active border-primary text-primary-emphasis bg-primary-subtle' if is_main_uom else ''}"
+                            style="height: 60px;"
+                        >
                             <input
                                 class="position-absolute opacity-0 cursor-pointer"
                                 type="radio"
@@ -511,10 +519,27 @@
                                 name="uom_id"
                                 t-att-value="uom.id"
                                 t-attf-id="uom-{{uom.id}}"
-                                t-att-autocomplete="off"/>
+                                t-att-autocomplete="off"
+                            />
                             <label class="radio_input_value cursor-pointer" t-attf-for="uom-{{uom.id}}">
                                 <span t-field="uom.name"/>
                             </label>
+
+                            <small
+                                t-attf-class="text-muted text-center mt-1 d-block o_packaging_price_details #{'d-none' if not show_packaging_price else ''}"
+                                style="font-size: 0.75rem;"
+                                t-att-data-uom-id="uom.id"
+                            >
+                                    <span
+                                        t-field="website.currency_id.symbol"
+                                    />
+                                    <span
+                                        class="o_packaging_price"
+                                        t-out="combination_info['packaging_prices'][uom.id]"
+                                        t-attf-id="uom-{{uom.id}}"
+                                    />
+                                    <span t-out="'/' + product.uom_id.name" />
+                            </small>
                         </li>
                     </t>
                 </ul>
