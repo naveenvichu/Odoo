@@ -7,7 +7,7 @@ from freezegun import freeze_time
 
 from odoo import Command, fields
 from odoo.addons.mail.tests.test_mail_activity import ActivityScheduleCase
-from odoo.exceptions import ValidationError
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import Form, tagged, users
 from odoo.tools.misc import format_date
 
@@ -85,6 +85,31 @@ class TestActivitySchedule(ActivityScheduleCase):
                 'name': f'test_record_{idx}'
             } for idx in range(5)
         ])
+
+    @users('admin')
+    def test_activity_user_has_rights_for_upload(self):
+        group = self.env['res.groups'].create({'name': 'Restricted Access Group'})
+        user = self.env['res.users'].create({
+            'name': 'Restricted User',
+            'login': 'restricted_user',
+            'groups_id': [Command.set(group.ids)],
+        })
+        self.env['ir.model.access'].create({
+            'name': 'Restricted Access to Mail Test Access',
+            'model_id': self.env['ir.model']._get_id('mail.test.access'),
+            'group_id': group.id,
+            'perm_read': True,
+            'perm_write': False,
+            'perm_create': False,
+            'perm_unlink': False,
+        })
+        demo_record = self.env['mail.test.access'].create({'access': 'admin', 'name': 'Record'})
+
+        form = self._instantiate_activity_schedule_wizard(demo_record)
+        form.activity_type_id = self.env.ref('test_mail.mail_act_test_upload_document')
+        with self.assertRaises(AccessError):
+            form.activity_user_id = user
+        form.save()
 
     @users('employee')
     def test_activity_schedule(self):
