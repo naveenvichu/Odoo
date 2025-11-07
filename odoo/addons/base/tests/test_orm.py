@@ -229,23 +229,24 @@ class TestORM(TransactionCase):
 
     def test_create_multi(self):
         """ create for multiple records """
-        # assumption: 'res.bank' does not override 'create'
-        vals_list = [{'name': name} for name in ('Foo', 'Bar', 'Baz')]
-        vals_list[0]['email'] = 'foo@example.com'
+        # assumption: 'res.partner.bank' does not override 'create'
+        partner_bar = self.env['res.partner'].create({'name': 'Bar'})
+        vals_list = [{'partner_id': partner_bar.id, 'acc_number': '000', 'bank_name': name} for name in ('Foo', 'Bar', 'Baz')]
+        vals_list[0]['bank_email'] = 'foo@example.com'
         for vals in vals_list:
-            record = self.env['res.bank'].create(vals)
+            record = self.env['res.partner.bank'].create(vals)
             self.assertEqual(len(record), 1)
-            self.assertEqual(record.name, vals['name'])
-            self.assertEqual(record.email, vals.get('email', False))
+            self.assertEqual(record.bank_name, vals['bank_name'])
+            self.assertEqual(record.bank_email, vals.get('bank_email', False))
 
-        records = self.env['res.bank'].create([])
+        records = self.env['res.partner.bank'].create([])
         self.assertFalse(records)
 
-        records = self.env['res.bank'].create(vals_list)
+        records = self.env['res.partner.bank'].create(vals_list)
         self.assertEqual(len(records), len(vals_list))
         for record, vals in zip(records, vals_list):
-            self.assertEqual(record.name, vals['name'])
-            self.assertEqual(record.email, vals.get('email', False))
+            self.assertEqual(record.bank_name, vals['bank_name'])
+            self.assertEqual(record.bank_email, vals.get('bank_email', False))
 
         # create countries and states
         vals_list = [{

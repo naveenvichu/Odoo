@@ -43,8 +43,8 @@ class AccountEdiXmlUbl_Ro(models.AbstractModel):
         address_node = super()._get_address_node(vals)
         partner = vals['partner']
 
-        if partner._name == 'res.bank':
-            state = partner.state
+        if partner._name == 'res.partner..bank':
+            state = partner.bank_state_id
         else:
             state = partner.state_id
 

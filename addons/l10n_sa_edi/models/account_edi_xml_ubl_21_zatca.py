@@ -235,8 +235,8 @@ class AccountEdiXmlUbl_21Zatca(models.AbstractModel):
 
     def _get_address_node(self, vals):
         partner = vals['partner']
-        country = partner['country' if partner._name == 'res.bank' else 'country_id']
-        state = partner['state' if partner._name == 'res.bank' else 'state_id']
+        country = partner['bank_country_id' if partner._name == 'res.partner.bank' else 'country_id']
+        state = partner['bank_state_id' if partner._name == 'res.partner.bank' else 'state_id']
         building_number = partner.l10n_sa_edi_building_number if partner._name == 'res.partner' else ''
         edi_plot_identification = partner.l10n_sa_edi_plot_identification if partner._name == 'res.partner' else ''
 
