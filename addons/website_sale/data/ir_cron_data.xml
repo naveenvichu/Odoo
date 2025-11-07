@@ -10,4 +10,20 @@
         <field name="state">code</field>
     </record>
 
+    <record id="ir_cron_calculate_product_price" model="ir.cron">
+        <field name="name">eCommerce: precalculate pricelist item price</field>
+        <field name="model_id" ref="model_product_product_price"/>
+        <field name="code">model._cron_calculate_product_price()</field>
+        <field name="state">code</field>
+    </record>
+
+<!--    <record id="ir_cron_pricelist_item_price" model="ir.cron">-->
+<!--        <field name="name">eCommerce: precalculate pricelist item price</field>-->
+<!--        <field name="interval_number">1</field>-->
+<!--        <field name="interval_type">days</field>-->
+<!--        <field name="model_id" ref="model_product_pricelist_item"/>-->
+<!--        <field name="code">model._cron_precalculate_product_price()</field>-->
+<!--        <field name="state">code</field>-->
+<!--    </record>-->
+
 </odoo>

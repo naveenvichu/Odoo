@@ -300,8 +300,8 @@ class Website(models.Model):
             ('website_sequence asc', _("Featured")),
             ('publish_date desc', _("Newest Arrivals")),
             ('name asc', _("Name (A-Z)")),
-            ('list_price asc', _("Price - Low to High")),
-            ('list_price desc', _("Price - High to Low")),
+            ('pricelist_price asc', _("Price - Low to High")),
+            ('pricelist_price desc', _("Price - High to Low")),
         ]
 
     #=== BUSINESS METHODS ===#

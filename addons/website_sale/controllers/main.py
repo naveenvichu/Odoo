@@ -234,18 +234,21 @@ class WebsiteSale(payment_portal.PaymentPortal):
             'allowFuzzy': not post.get('noFuzzy'),
             'category': str(category.id) if category else None,
             'tags': tags,
-            'min_price': min_price / conversion_rate,
-            'max_price': max_price / conversion_rate,
+            'min_price': min_price,
+            'max_price': max_price,
             'attribute_value_dict': attribute_value_dict,
             'display_currency': post.get('display_currency'),
         }
 
     def _shop_lookup_products(self, options, post, search, website):
         # No limit because attributes are obtained from complete product list
-        product_count, details, fuzzy_search_term = website._search_with_fuzzy("products_only", search,
-                                                                               limit=None,
-                                                                               order=self._get_search_order(post),
-                                                                               options=options)
+        product_count, details, fuzzy_search_term = website._search_with_fuzzy(
+            "products_only",
+            search,
+            limit=None,
+            order=self._get_search_order(post),
+            options=options
+        )
         search_result = details[0].get('results', request.env['product.template']).with_context(bin_size=True)
 
         return fuzzy_search_term, product_count, search_result
@@ -376,6 +379,7 @@ class WebsiteSale(payment_portal.PaymentPortal):
 
         filter_by_price_enabled = website.is_view_active('website_sale.filter_products_price')
         if filter_by_price_enabled:
+            ProductProductPrice = request.env['product.product.price']
             # TODO Find an alternative way to obtain the domain through the search metadata.
             Product = request.env['product.template'].with_context(bin_size=True)
             search_term = fuzzy_search_term if fuzzy_search_term else search
@@ -383,14 +387,22 @@ class WebsiteSale(payment_portal.PaymentPortal):
 
             # This is ~4 times more efficient than a search for the cheapest and most expensive products
             query = Product._search(domain)
-            sql = query.select(
-                SQL(
-                    "COALESCE(MIN(list_price), 0) * %(conversion_rate)s, COALESCE(MAX(list_price), 0) * %(conversion_rate)s",
-                    conversion_rate=conversion_rate,
-                )
-            )
-            available_min_price, available_max_price = request.env.execute_query(sql)[0]
+            # Join with product.product.price on id=product_tmpl_id
+            current_pricelist = request.pricelist
 
+            ppp_alias = query.left_join(
+                Product._table, 'id', ProductProductPrice._table, 'product_tmpl_id', 'ppp'
+            )
+            # Add the where condition for pricelist filtering
+            query.add_where(
+                SQL("%s = %s", SQL.identifier(ppp_alias, 'pricelist_id'), current_pricelist.id)
+            )
+            sql = query.select(SQL(
+                "COALESCE(MIN(%s), 0), COALESCE(MAX(%s), 0)",
+                SQL.identifier(ppp_alias, 'price'),
+                SQL.identifier(ppp_alias, 'price'),
+            ))
+            available_min_price, available_max_price = request.env.execute_query(sql)[0]
             if min_price or max_price:
                 # The if/else condition in the min_price / max_price value assignment
                 # tackles the case where we switch to a list of products with different
