@@ -11,6 +11,16 @@ class SurveyInvite(models.TransientModel):
 
     applicant_id = fields.Many2one('hr.applicant', string='Applicant')
 
+    def _get_existing_answers(self, partners, emails):
+        existing_answers_domain = fields.Domain([
+            '&', ('survey_id', '=', self.survey_id.id),
+            '|',
+            ('partner_id', 'in', partners.ids),
+            ('email', 'in', emails),
+        ])
+        existing_answers_domain &= fields.Domain('state', '!=', 'cancelled')
+        return self.env['survey.user_input'].search(existing_answers_domain)
+
     def _get_done_partners_emails(self, existing_answers):
         partners_done, emails_done, answers = super()._get_done_partners_emails(existing_answers)
         if self.applicant_id.response_ids.filtered(lambda res: res.survey_id.id == self.survey_id.id):
