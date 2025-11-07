@@ -762,3 +762,7 @@ class TestFrontend(TestFrontendCommon):
         self.pos_config.is_order_printer = False
         self.pos_config.with_user(self.pos_user).open_ui()
         self.start_pos_tour('test_combo_synchronisation')
+
+    def test_product_screen_when_opening_pos(self):
+        self.pos_config.with_user(self.pos_user).open_ui()
+        self.start_pos_tour('testProductScreenWhenOpeningPos', url_extension="?from_backend=True")
