@@ -4,6 +4,6 @@ export class CoreSetupEditorPlugin extends Plugin {
     static id = "core_setup_editor_plugin";
     /** @type {import("plugins").BuilderResources} */
     resources = {
-        o_editable_selectors: "[data-oe-model]",
+        o_savable_selectors: "[data-oe-model]",
     };
 }
