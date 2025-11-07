@@ -1,8 +1,8 @@
 import { registry } from "@web/core/registry";
 import {
-    Many2ManyTagsAvatarField,
-    many2ManyTagsAvatarField,
-} from "@web/views/fields/many2many_tags_avatar/many2many_tags_avatar_field";
+    Many2ManyTagsAvatarUserField,
+    many2ManyTagsAvatarUserField,
+} from "@mail/views/web/fields/many2many_avatar_user_field/many2many_avatar_user_field";
 import { useSpecialData } from "@web/views/fields/relational_utils";
 import { AttendeeTagsList } from "@calendar/views/fields/attendee_tags_list";
 import { ConnectionLostError } from "@web/core/network/rpc";
@@ -12,10 +12,10 @@ const ICON_BY_STATUS = {
     declined: "fa-times",
     tentative: "fa-question",
 };
-export class Many2ManyAttendee extends Many2ManyTagsAvatarField {
+export class Many2ManyAttendee extends Many2ManyTagsAvatarUserField {
     static template = "calendar.Many2ManyAttendee";
     static components = {
-        ...Many2ManyAttendee.components,
+        ...Many2ManyTagsAvatarUserField.components,
         TagsList: AttendeeTagsList,
     };
     setup() {
@@ -84,7 +84,7 @@ export class Many2ManyAttendee extends Many2ManyTagsAvatarField {
 }
 
 export const many2ManyAttendee = {
-    ...many2ManyTagsAvatarField,
+    ...many2ManyTagsAvatarUserField,
     component: Many2ManyAttendee,
     additionalClasses: ["o_field_many2many_tags_avatar", "w-100"],
 };
