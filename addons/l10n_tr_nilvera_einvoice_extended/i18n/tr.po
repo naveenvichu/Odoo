@@ -403,8 +403,8 @@ msgstr "GİB Fatura Türü"
 #. module: l10n_tr_nilvera_einvoice_extended
 #: model:ir.model.fields,field_description:l10n_tr_nilvera_einvoice_extended.field_account_bank_statement_line__l10n_tr_is_export_invoice
 #: model:ir.model.fields,field_description:l10n_tr_nilvera_einvoice_extended.field_account_move__l10n_tr_is_export_invoice
-msgid "Is GIB Export"
-msgstr "GİB İhracat Faturası"
+msgid "GİB Product Export Invoice"
+msgstr "GİB Ürün İhracat Faturası"
 
 #. module: l10n_tr_nilvera_einvoice_extended
 #: model:ir.model,name:l10n_tr_nilvera_einvoice_extended.model_account_move
