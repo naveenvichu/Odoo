@@ -47,6 +47,10 @@ class ProductTemplate(models.Model):
     #=== DEFAULT METHODS ===#
 
     @api.model
+    def _default_use_generated_products(self):
+        return self.env['res.groups']._is_feature_enabled('website_sale.group_automate_suggestion')
+
+    @api.model
     def _default_website_sequence(self):
         """ We want new product to be the last (highest seq).
         Every product should ideally have an unique sequence.
@@ -77,34 +81,30 @@ class ProductTemplate(models.Model):
         sanitize_attributes=False,
         sanitize_form=False,
     )
-    # TODO-PDA check_company needed?
-    manual_alternative_product_ids = fields.Many2many(
+    alternative_product_ids = fields.Many2many(
         string="Alternative Products",
         help="Suggest alternatives to your customer (upsell strategy)."
              " Those products show up on the product page.",
         comodel_name='product.template',
-        relation='product_alternative_manual_rel',
-        column1='src_id',
-        column2='dest_id',
-        check_company=True,
-    )
-    auto_alternative_product_ids = fields.Many2many(
-        string="Alternative Products (generated automatically)",
-        help="Alternative products based on common categories and attributes.",
-        comodel_name='product.template',
-        relation='product_alternative_auto_rel',
-        column1='src_id',
-        column2='dest_id',
-        check_company=True,
-    )
-    # TODO-PDA script to move data from alternative_product_ids to manual_alternative_product_ids
-    alternative_product_ids = fields.Many2many(
-        comodel_name='product.template',
         relation='product_alternative_rel',
         column1='src_id',
         column2='dest_id',
-        compute='_compute_manual_or_auto_alternative_product_ids',
         check_company=True,
+    )
+    use_generated_alternative_products = fields.Boolean(
+        string="Auto Alternative Products",
+        help="Alternative products will be automatically filled based on shared categories"
+             " and attributes.",
+        default=_default_use_generated_products,
+    )
+    use_generated_optional_products = fields.Boolean(
+        string="Auto Optional Products",
+        help="Optional products will be automatically filled based on sales history.",
+        default=_default_use_generated_products,
+    )
+    suggestions_last_update = fields.Datetime(
+        string="Last Update of Alternative and Optional Products",
+        help="Last update date of the alternative and optional products.",
     )
     accessory_product_ids = fields.Many2many(
         string="Accessory Products",
@@ -222,13 +222,6 @@ class ProductTemplate(models.Model):
 
     #=== COMPUTE METHODS ===#
 
-    @api.depends('alternative_product_ids', 'auto_alternative_product_ids')
-    def _compute_manual_or_auto_alternative_product_ids(self):
-        for template in self:
-            template.alternative_product_ids = (
-                    template.manual_alternative_product_ids or template.auto_alternative_product_ids
-            )
-
     @api.depends('is_published')
     def _compute_publish_date(self):
         """Set `publish_date` to the moment of (re-)publishing."""
@@ -290,6 +283,16 @@ class ProductTemplate(models.Model):
         # when there is no content to display anyway.
         if vals.get('description_ecommerce') and is_html_empty(vals['description_ecommerce']):
             vals['description_ecommerce'] = ''
+        # Manual input deactivates the automation of suggested products
+        from_cron = self.env.context.get('cron_id')
+        from_settings = (
+                self.env.context.get('module')
+                and self.env.context.get('module') == 'general_settings'
+        )
+        if vals.get('alternative_product_ids') and not (from_cron or from_settings):
+            vals['use_generated_alternative_products'] = False
+        if vals.get('optional_product_ids') and not (from_cron or from_settings):
+            vals['use_generated_optional_products'] = False
         return super().write(vals)
 
     #=== BUSINESS METHODS ===#
@@ -309,16 +312,60 @@ class ProductTemplate(models.Model):
         domain = self.env['website'].sale_product_domain()
         return self.alternative_product_ids.filtered_domain(domain)
 
-    @api.model
-    def _complete_suggested_products(self):
-        """Complete alternative and optional products for all salable and published procucts.
-        - Alternative products: with up to 4 products sharing similar characteristics
-        - Optional products: with up to 2 products bought together with the main product."""
-        products = self.search([('sale_ok', '=', True), ('is_published', '=', True)])
-        for product in products:
-            other_products = products.filtered_domain([('id', '!=', product.id)])
-            product.auto_alternative_product_ids = product._get_similar_products(other_products, 4)
-            product.auto_optional_product_ids = product._get_bought_together_products(other_products, 2)
+    def _complete_suggested_products(self, limit=None):
+        """Complete alternative and optional products for salable and published products.
+        Alternative products: up to 4 products sharing similar characteristics
+        Optional products: up to 2 products bought together with the main product.
+        - limit: maximum number of products to process at once (for the cron)"""
+        now = fields.Datetime.now()
+        products_domain = [('sale_ok', '=', True), ('is_published', '=', True)]
+        all_products = self.search(products_domain)
+        force_update = False
+
+        # Cron: update [limit] products not updated within the last 12 hours
+        if self.env.context.get('cron_id'):
+            last_update = now - relativedelta(hours=12)
+            cron_domain = Domain.AND([
+                [
+                    '|',
+                    ('suggestions_last_update', '<', last_update),
+                    ('suggestions_last_update', '=', False),
+                ],
+                products_domain,
+            ])
+            all_products_to_update = self.search(cron_domain, order='suggestions_last_update')
+            products_to_update = all_products_to_update[:limit]
+        # Action: update selected products only
+        else:
+            action_domain = Domain.AND([[('id', 'in', self.ids)], products_domain])
+            products_to_update = self.search(action_domain)
+            # Updating a product from the action enables the automation for the product
+            force_update = True
+
+        # TODO-PDA Can I avoid  setting all the products everyday? Cron to 1 week or better way to target the products that need an update? Not sure.
+        for product in products_to_update:
+            other_products = all_products.filtered_domain([('id', '!=', product.id)])
+            if product.use_generated_alternative_products or force_update:
+                product.alternative_product_ids = product._get_similar_products(other_products, 4)
+                if force_update:
+                    product.use_generated_alternative_products = True
+            if product.use_generated_optional_products or force_update:
+                product.optional_product_ids = product._get_bought_together_products(
+                    other_products, 2
+                )
+                if force_update:
+                    product.use_generated_optional_products = True
+            product.suggestions_last_update = now
+
+        # Track progress of the cron
+        if limit:
+            # TODO-PDA check remaining time?
+            nb_processed = len(products_to_update)
+            remaining = max(0, len(all_products_to_update) - nb_processed)
+            self.env['ir.cron']._commit_progress(
+                processed=nb_processed,
+                remaining=remaining
+            )
 
     def _get_similar_products(self, other_products, max_products):
         """Get similar products based on the categories and attributes shared with initial product.
@@ -334,6 +381,10 @@ class ProductTemplate(models.Model):
         other_products_sharing_categories = other_products.filtered_domain([
             ('public_categ_ids', 'in', list(categories_a)),
         ])
+        # Limit to 1000 other products with at least one category in common (random order)
+        other_products_sharing_categories = other_products_sharing_categories.sorted(
+            key=lambda x: random.random()
+        )[:1000]
 
         for product_b in other_products_sharing_categories:
             categories_b = set(product_b.public_categ_ids.ids)
@@ -376,6 +427,7 @@ class ProductTemplate(models.Model):
                 ('state', '=', 'sale'),
                 ('order_line.product_id.product_tmpl_id', '=', self.id),
             ])
+            # TODO-PDA batch of 500 so?
             for order in orders_with_product_a:
                 other_products = (
                     order.order_line.mapped('product_id').mapped('product_tmpl_id')

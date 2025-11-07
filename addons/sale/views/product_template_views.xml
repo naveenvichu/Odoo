@@ -10,8 +10,7 @@
                 <attribute name="invisible">0</attribute>
             </group>
             <group name="upsell" position="inside">
-                <!--TODO-PDA placeholder replacement in JS (or warning when setting on)-->
-                <field name="manual_optional_product_ids"
+                <field name="optional_product_ids"
                     widget="many2many_tags"
                     options="{'color_field': 'color'}"
                     domain="[('id', '!=', id), '|', ('company_id', '=', company_id), ('company_id', '=', False)]"

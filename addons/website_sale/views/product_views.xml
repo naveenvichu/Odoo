@@ -171,7 +171,7 @@
                        domain="[('sale_ok', '=', True)]"
                        invisible="not sale_ok"
                        placeholder="Suggested accessories in the eCommerce cart"/>
-                <field name="manual_alternative_product_ids" widget="many2many_tags"
+                <field name="alternative_product_ids" widget="many2many_tags"
                        domain="[('id', '!=', id), '|', ('company_id', '=', company_id), ('company_id', '=', False)]"
                        context="{'search_product_product': True}"
                        invisible="not sale_ok"
@@ -253,5 +253,18 @@
             </group>
         </field>
     </record>
+
+    <record id="action_get_suggested_products" model="ir.actions.server">
+            <field name="name">Set Alternative and Optional products</field>
+            <field name="model_id" ref="website_sale.model_product_template"/>
+            <field name="binding_model_id" ref="website_sale.model_product_template"/>
+            <field name="binding_view_types">form,list</field>
+            <field name="group_ids" eval="[(4, ref('website_sale.group_suggested_products_autocomplete'))]"/>
+            <field name="state">code</field>
+            <field name="code">
+            if records:
+                action = records._complete_suggested_products()</field>
+        </record>
+        <!--TODO-PDA add actions in list menu too to allow global updates-->
 
 </odoo>

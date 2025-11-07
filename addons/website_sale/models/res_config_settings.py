@@ -126,15 +126,30 @@ class ResConfigSettings(models.TransientModel):
                 )
             ):
                 website._populate_product_feeds()
+
         # Activate / deactivate the automation of suggested products
         suggested_products_cron = self.env['ir.cron'].sudo().env.ref(
             'website_sale.ir_cron_complete_optional_alternative_products'
         )
-        if self.group_suggested_products_autocomplete:
+        if self.group_suggested_products_autocomplete and not suggested_products_cron.active:
+            self._activate_auto_mode_for_suggested_products()
             suggested_products_cron.active = True
-            suggested_products_cron.method_direct_trigger()
-        elif not self.group_suggested_products_autocomplete:
+            suggested_products_cron._trigger()
+        elif not self.group_suggested_products_autocomplete and suggested_products_cron.active:
             suggested_products_cron.active = False
+
+    def _activate_auto_mode_for_suggested_products(self):
+        products = self.env['product.template'].sudo().search([
+            ('is_published', '=', True),
+            ('sale_ok', '=', True),
+        ])
+        # Don't erase existing alternative nor optional products when enabling the feature
+        products.filtered_domain([('alternative_product_ids', '=', None)]).write(
+            {'use_generated_alternative_products': True}
+        )
+        products.filtered_domain([('optional_product_ids', '=', None)]).write(
+            {'use_generated_optional_products': True}
+        )
 
     # === ACTION METHODS === #
 

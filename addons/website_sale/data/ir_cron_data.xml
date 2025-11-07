@@ -6,7 +6,7 @@
         <field name="interval_number">1</field>
         <field name="interval_type">days</field>
         <field name="model_id" ref="model_product_template"/>
-        <field name="code">model._complete_suggested_products()</field>
+        <field name="code">model._complete_suggested_products(limit=100)</field>
         <field name="active">False</field>
         <field name="state">code</field>
     </record>
