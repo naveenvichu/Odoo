@@ -43,17 +43,23 @@ class TestLeaveRequests(TestHrHolidaysCommon):
             'name': 'NotLimitedHR',
             'requires_allocation': False,
             'leave_validation_type': 'hr',
+            'request_unit': 'day',
+            'unit_of_measure': 'day',
         })
         cls.holidays_type_2 = LeaveType.create({
             'name': 'Limited',
             'requires_allocation': True,
             'employee_requests': True,
             'leave_validation_type': 'hr',
+            'request_unit': 'day',
+            'unit_of_measure': 'day',
         })
         cls.holidays_type_3 = LeaveType.create({
             'name': 'TimeNotLimited',
             'requires_allocation': False,
             'leave_validation_type': 'manager',
+            'request_unit': 'day',
+            'unit_of_measure': 'day',
         })
 
         cls.holidays_type_4 = LeaveType.create({
@@ -61,24 +67,30 @@ class TestLeaveRequests(TestHrHolidaysCommon):
             'requires_allocation': True,
             'employee_requests': True,
             'leave_validation_type': 'both',
+            'request_unit': 'day',
+            'unit_of_measure': 'day',
         })
         cls.holidays_support_document = LeaveType.create({
             'name': 'Time off with support document',
             'support_document': True,
             'requires_allocation': False,
             'leave_validation_type': 'no_validation',
+            'request_unit': 'day',
+            'unit_of_measure': 'day',
         })
         cls.holidays_type_half = LeaveType.create({
             'name': 'Time off in half-days',
             'requires_allocation': False,
             'leave_validation_type': 'no_validation',
             'request_unit': 'half_day',
+            'unit_of_measure': 'day',
         })
         cls.holidays_type_hours = LeaveType.create({
             'name': 'Time off in hours',
             'requires_allocation': False,
             'leave_validation_type': 'no_validation',
             'request_unit': 'hour',
+            'unit_of_measure': 'hour',
         })
 
         cls.irregular_calendar = cls.env['resource.calendar'].create({
@@ -400,6 +412,7 @@ class TestLeaveRequests(TestHrHolidaysCommon):
         leave_type = self.env['hr.leave.type'].create({
             'name': 'Paid Time Off',
             'request_unit': 'hour',
+            'unit_of_measure': 'hour',
             'leave_validation_type': 'both',
         })
         self.env['hr.leave.allocation'].create({
@@ -464,6 +477,7 @@ class TestLeaveRequests(TestHrHolidaysCommon):
         leave_type = self.env['hr.leave.type'].create({
             'name': 'Paid Time Off',
             'request_unit': 'hour',
+            'unit_of_measure': 'hour',
             'leave_validation_type': 'both',
         })
         self.env['hr.leave.allocation'].create({
@@ -513,6 +527,7 @@ class TestLeaveRequests(TestHrHolidaysCommon):
         self.assertEqual(leave2.number_of_hours, 8)
 
         leave_type.request_unit = 'half_day'
+        leave_type.unit_of_measure = 'day'
         leave3 = self.env['hr.leave'].create({
             'name': 'Holiday 1/2 Day',
             'employee_id': employee.id,
@@ -526,6 +541,7 @@ class TestLeaveRequests(TestHrHolidaysCommon):
         self.assertEqual(leave3.number_of_hours, 4)
 
         leave_type.request_unit = 'hour'
+        leave_type.unit_of_measure = 'hour'
         leave4 = self.env['hr.leave'].create({
             'name': 'Holiday 3 Hours',
             'employee_id': employee.id,
@@ -588,6 +604,7 @@ class TestLeaveRequests(TestHrHolidaysCommon):
         leave_type = self.env['hr.leave.type'].create({
             'name': 'Sick',
             'request_unit': 'hour',
+            'unit_of_measure': 'hour',
             'leave_validation_type': 'both',
             'requires_allocation': False,
         })
@@ -790,6 +807,7 @@ class TestLeaveRequests(TestHrHolidaysCommon):
 
         for unit in ['hour', 'day']:
             self.holidays_type_2.request_unit = unit
+            self.holidays_type_2.unit_of_measure = unit
 
             allocation_vals.update({'number_of_days': 4})
             allocation_4days = Allocation.create(allocation_vals)
@@ -1097,6 +1115,8 @@ class TestLeaveRequests(TestHrHolidaysCommon):
             'requires_allocation': True,
             'employee_requests': True,
             'leave_validation_type': 'hr',
+            'request_unit': 'day',
+            'unit_of_measure': 'day',
         })
 
         # Create allocations with no end date
@@ -1144,6 +1164,8 @@ class TestLeaveRequests(TestHrHolidaysCommon):
                 'leave_validation_type': leave_validation_type,
                 'requires_allocation': False,
                 'responsible_ids': [Command.link(self.env.ref('base.user_admin').id)],
+                'request_unit': 'day',
+                'unit_of_measure': 'day',
             })
             current_leave = self.env['hr.leave'].with_user(self.user_employee_id).create({
                 'name': 'Holiday Request',
@@ -1186,6 +1208,7 @@ class TestLeaveRequests(TestHrHolidaysCommon):
         sick_leave_type = self.env['hr.leave.type'].create({
             'name': 'Sick Leave (days)',
             'request_unit': 'day',
+            'unit_of_measure': 'day',
             'leave_validation_type': 'hr',
             'requires_allocation': False,
         })
@@ -1199,6 +1222,7 @@ class TestLeaveRequests(TestHrHolidaysCommon):
         comp_leave_type = self.env['hr.leave.type'].create({
             'name': 'OT Compensation (hours)',
             'request_unit': 'hour',
+            'unit_of_measure': 'hour',
             'leave_validation_type': 'manager',
             'requires_allocation': False,
         })
@@ -1237,6 +1261,7 @@ class TestLeaveRequests(TestHrHolidaysCommon):
         sick_leave_type = self.env['hr.leave.type'].create({
             'name': 'Sick Leave (days)',
             'request_unit': 'day',
+            'unit_of_measure': 'day',
             'leave_validation_type': 'hr',
             'requires_allocation': False,
         })
@@ -1499,6 +1524,7 @@ class TestLeaveRequests(TestHrHolidaysCommon):
             'name': 'Test half day Leave Type',
             'requires_allocation': False,
             'request_unit': 'half_day',
+            'unit_of_measure': 'day',
             'company_id': self.company.id,
             'sequence': 10,
         })
@@ -1506,6 +1532,7 @@ class TestLeaveRequests(TestHrHolidaysCommon):
             'name': 'Test hour Leave Type',
             'requires_allocation': False,
             'request_unit': 'hour',
+            'unit_of_measure': 'hour',
             'company_id': self.company.id,
         })
 
@@ -1613,6 +1640,7 @@ class TestLeaveRequests(TestHrHolidaysCommon):
         sick_leave_type = self.env['hr.leave.type'].create({
             'name': 'leave in days',
             'request_unit': 'day',
+            'unit_of_measure': 'day',
             'leave_validation_type': 'both',
             'requires_allocation': False,
         })
@@ -1835,6 +1863,8 @@ class TestLeaveRequests(TestHrHolidaysCommon):
             'name': 'Smart Leave',
             'requires_allocation': True,
             'leave_validation_type': 'hr',
+            'request_unit': 'day',
+            'unit_of_measure': 'day',
         })
         with self.assertRaises(ValidationError):
             self.env['hr.leave'].create({
@@ -1858,6 +1888,7 @@ class TestLeaveRequests(TestHrHolidaysCommon):
         sick_leave_type = self.env['hr.leave.type'].create({
             'name': 'Sick Leave (days)',
             'request_unit': 'day',
+            'unit_of_measure': 'day',
             'leave_validation_type': 'hr',
             'requires_allocation': False,
         })
@@ -1865,6 +1896,7 @@ class TestLeaveRequests(TestHrHolidaysCommon):
         sick_leave_type_paid = self.env['hr.leave.type'].create({
             'name': 'Paid Leave (days)',
             'request_unit': 'day',
+            'unit_of_measure': 'day',
             'leave_validation_type': 'hr',
             'requires_allocation': False,
         })
