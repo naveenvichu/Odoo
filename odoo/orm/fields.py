@@ -30,7 +30,7 @@ if typing.TYPE_CHECKING:
 
     from .environments import Environment
     from .identifiers import IdType
-    from .query import TableSQL
+    from .query import FieldSQL, TableSQL
     from .registry import Registry
     from .types import BaseModel, DomainType, ModelType, Self, ValuesType
     M = typing.TypeVar("M", bound=BaseModel)
@@ -1276,7 +1276,7 @@ class Field(typing.Generic[T]):
 
         return sql_field
 
-    def property_to_sql(self, field_sql: SQL, property_name: str, table: TableSQL) -> SQL:
+    def property_to_sql(self, field_sql: FieldSQL, property_name: str) -> SQL:
         """ Return an :class:`SQL` object that represents the value of the given
         expression from the given table alias.
 

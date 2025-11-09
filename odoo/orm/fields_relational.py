@@ -17,7 +17,7 @@ from .fields import IR_MODELS, Field, _logger
 from .fields_reference import Many2oneReference
 from .identifiers import NewId
 from .models import BaseModel
-from .query import Query, TableSQL
+from .query import FieldSQL, Query, TableSQL
 from .utils import COLLECTION_TYPES, Prefetch, SQL_OPERATORS, check_pg_name
 
 if typing.TYPE_CHECKING:
@@ -470,10 +470,10 @@ class Many2one(_Relational):
             )
         return sql_field
 
-    def property_to_sql(self, field_sql: SQL, property_name: str, table: TableSQL) -> SQL:
+    def property_to_sql(self, field_sql: FieldSQL, property_name: str) -> SQL:
         # accessing a property on a many2one traverses the model
         # we can do this because it keeps the cardinality of the query the same
-        cotable = self.join(table)
+        cotable = self.join(field_sql._table)
         return cotable[property_name]
 
     def condition_to_sql(self, field_expr: str, operator: str, value, table: TableSQL) -> SQL:

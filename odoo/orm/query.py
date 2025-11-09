@@ -360,7 +360,7 @@ class FieldSQL(SQL):
         return self.__sql
 
     def __getitem__(self, name: str) -> SQL:
-        return self._field.property_to_sql(self, name, self._table)
+        return self._field.property_to_sql(self, name)
 
     __getattr__ = __getitem__
 
