@@ -25,9 +25,9 @@ class ResConfigSettings(models.TransientModel):
         implied_group='website_sale.group_product_feed',
         group='base.group_user',
     )
-    group_suggested_products_autocomplete = fields.Boolean(
+    group_suggested_products = fields.Boolean(
         string="Automate suggestions",
-        implied_group='website_sale.group_suggested_products_autocomplete',
+        implied_group='website_sale.group_suggested_products',
         group='base.group_user',
         help="Dynamically add optional and alternative products",
     )
@@ -129,26 +129,26 @@ class ResConfigSettings(models.TransientModel):
 
         # Activate / deactivate the automation of suggested products
         suggested_products_cron = self.env['ir.cron'].sudo().env.ref(
-            'website_sale.ir_cron_complete_optional_alternative_products'
+            'website_sale.ir_cron_update_suggested_products'
         )
-        if self.group_suggested_products_autocomplete and not suggested_products_cron.active:
-            self._activate_auto_mode_for_suggested_products()
+        if self.group_suggested_products and not suggested_products_cron.active:
+            self._set_products_to_suggest()
             suggested_products_cron.active = True
             suggested_products_cron._trigger()
-        elif not self.group_suggested_products_autocomplete and suggested_products_cron.active:
+        elif not self.group_suggested_products and suggested_products_cron.active:
             suggested_products_cron.active = False
 
-    def _activate_auto_mode_for_suggested_products(self):
+    def _set_products_to_suggest(self):
         products = self.env['product.template'].sudo().search([
             ('is_published', '=', True),
             ('sale_ok', '=', True),
         ])
         # Don't erase existing alternative nor optional products when enabling the feature
         products.filtered_domain([('alternative_product_ids', '=', None)]).write(
-            {'use_generated_alternative_products': True}
+            {'suggest_alternative_products': True}
         )
         products.filtered_domain([('optional_product_ids', '=', None)]).write(
-            {'use_generated_optional_products': True}
+            {'suggest_optional_products': True}
         )
 
     # === ACTION METHODS === #

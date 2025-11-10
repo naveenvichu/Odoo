@@ -10,7 +10,7 @@
         <field name="name">Comparison Price</field>
     </record>
 
-    <record id="group_suggested_products_autocomplete" model="res.groups">
+    <record id="group_suggested_products" model="res.groups">
         <field name="name">Automate suggestions</field>
     </record>
 

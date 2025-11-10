@@ -47,8 +47,8 @@ class ProductTemplate(models.Model):
     #=== DEFAULT METHODS ===#
 
     @api.model
-    def _default_use_generated_products(self):
-        return self.env['res.groups']._is_feature_enabled('website_sale.group_automate_suggestion')
+    def _default_suggest_products(self):
+        return self.env['res.groups']._is_feature_enabled('website_sale.group_suggested_products')
 
     @api.model
     def _default_website_sequence(self):
@@ -91,18 +91,18 @@ class ProductTemplate(models.Model):
         column2='dest_id',
         check_company=True,
     )
-    use_generated_alternative_products = fields.Boolean(
-        string="Auto Alternative Products",
+    suggest_alternative_products = fields.Boolean(
+        string="Suggest Alternative Products",
         help="Alternative products will be automatically filled based on shared categories"
              " and attributes.",
-        default=_default_use_generated_products,
+        default=_default_suggest_products,
     )
-    use_generated_optional_products = fields.Boolean(
-        string="Auto Optional Products",
+    suggest_optional_products = fields.Boolean(
+        string="Suggest Optional Products",
         help="Optional products will be automatically filled based on sales history.",
-        default=_default_use_generated_products,
+        default=_default_suggest_products,
     )
-    suggestions_last_update = fields.Datetime(
+    suggested_products_last_update = fields.Datetime(
         string="Last Update of Alternative and Optional Products",
         help="Last update date of the alternative and optional products.",
     )
@@ -290,9 +290,9 @@ class ProductTemplate(models.Model):
                 and self.env.context.get('module') == 'general_settings'
         )
         if vals.get('alternative_product_ids') and not (from_cron or from_settings):
-            vals['use_generated_alternative_products'] = False
+            vals['suggest_alternative_products'] = False
         if vals.get('optional_product_ids') and not (from_cron or from_settings):
-            vals['use_generated_optional_products'] = False
+            vals['suggest_optional_products'] = False
         return super().write(vals)
 
     #=== BUSINESS METHODS ===#
@@ -312,7 +312,7 @@ class ProductTemplate(models.Model):
         domain = self.env['website'].sale_product_domain()
         return self.alternative_product_ids.filtered_domain(domain)
 
-    def _complete_suggested_products(self, limit=None):
+    def _update_suggested_products(self, limit=None):
         """Complete alternative and optional products for salable and published products.
         Alternative products: up to 4 products sharing similar characteristics
         Optional products: up to 2 products bought together with the main product.
@@ -328,38 +328,34 @@ class ProductTemplate(models.Model):
             cron_domain = Domain.AND([
                 [
                     '|',
-                    ('suggestions_last_update', '<', last_update),
-                    ('suggestions_last_update', '=', False),
+                    ('suggested_products_last_update', '<', last_update),
+                    ('suggested_products_last_update', '=', False),
                 ],
                 products_domain,
             ])
-            all_products_to_update = self.search(cron_domain, order='suggestions_last_update')
+            all_products_to_update = self.search(cron_domain, order='suggested_products_last_update')
             products_to_update = all_products_to_update[:limit]
         # Action: update selected products only
         else:
             action_domain = Domain.AND([[('id', 'in', self.ids)], products_domain])
             products_to_update = self.search(action_domain)
-            # Updating a product from the action enables the automation for the product
+            # Updating a product from the action re-enables the automation for the product
             force_update = True
 
-        # TODO-PDA Can I avoid  setting all the products everyday? Cron to 1 week or better way to target the products that need an update? Not sure.
         for product in products_to_update:
             other_products = all_products.filtered_domain([('id', '!=', product.id)])
-            if product.use_generated_alternative_products or force_update:
-                product.alternative_product_ids = product._get_similar_products(other_products, 4)
+            if product.suggest_alternative_products or force_update:
+                product.alternative_product_ids = product._get_suggested_alternatives(other_products, 4)
                 if force_update:
-                    product.use_generated_alternative_products = True
-            if product.use_generated_optional_products or force_update:
-                product.optional_product_ids = product._get_bought_together_products(
-                    other_products, 2
-                )
+                    product.suggest_alternative_products = True
+            if product.suggest_optional_products or force_update:
+                product.optional_product_ids = product._get_suggested_optionals(other_products, 2)
                 if force_update:
-                    product.use_generated_optional_products = True
-            product.suggestions_last_update = now
+                    product.suggest_optional_products = True
+            product.suggested_products_last_update = now
 
         # Track progress of the cron
         if limit:
-            # TODO-PDA check remaining time?
             nb_processed = len(products_to_update)
             remaining = max(0, len(all_products_to_update) - nb_processed)
             self.env['ir.cron']._commit_progress(
@@ -367,7 +363,7 @@ class ProductTemplate(models.Model):
                 remaining=remaining
             )
 
-    def _get_similar_products(self, other_products, max_products):
+    def _get_suggested_alternatives(self, other_products, max_products):
         """Get similar products based on the categories and attributes shared with initial product.
         - Categories weight = 0.8, at least one category in common
         - Attributes weight = 0.2
@@ -378,13 +374,10 @@ class ProductTemplate(models.Model):
             self.valid_product_template_attribute_line_ids
             .mapped('product_template_value_ids').mapped('display_name')
         )
+        # Limit to 1000 other products with at least one category in common (random order)
         other_products_sharing_categories = other_products.filtered_domain([
             ('public_categ_ids', 'in', list(categories_a)),
-        ])
-        # Limit to 1000 other products with at least one category in common (random order)
-        other_products_sharing_categories = other_products_sharing_categories.sorted(
-            key=lambda x: random.random()
-        )[:1000]
+        ]).sorted(key=lambda x: random.random())[:1000]
 
         for product_b in other_products_sharing_categories:
             categories_b = set(product_b.public_categ_ids.ids)
@@ -410,16 +403,16 @@ class ProductTemplate(models.Model):
         # Return the product templates with the highest score
         return self.env['product.template'].browse([p.id for p, score in scores])
 
-    def _get_bought_together_products(self, other_products, max_products):
+    def _get_suggested_optionals(self, other_products, max_products):
         """Get products that are bought together with initial product.
-        Products bought together in at least 2 sale orders dated within 12 months."""
-        today = fields.Date.today()
+        Products bought together in at least 2 sale orders dated within 5 years."""
+        now = fields.Datetime.now()
         batch_size = 6  # months
         max_batches = 10  # 5 years
         products_count = {}
 
         for batch_index in range(max_batches):
-            end_date = today - relativedelta(months=batch_index * batch_size)
+            end_date = now - relativedelta(months=batch_index * batch_size)
             start_date = end_date - relativedelta(months=batch_size)
             orders_with_product_a = self.env['sale.order'].search([
                 ('date_order', '>=', start_date),
@@ -427,7 +420,6 @@ class ProductTemplate(models.Model):
                 ('state', '=', 'sale'),
                 ('order_line.product_id.product_tmpl_id', '=', self.id),
             ])
-            # TODO-PDA batch of 500 so?
             for order in orders_with_product_a:
                 other_products = (
                     order.order_line.mapped('product_id').mapped('product_tmpl_id')
