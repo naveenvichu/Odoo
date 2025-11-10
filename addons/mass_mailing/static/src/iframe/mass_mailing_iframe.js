@@ -22,7 +22,7 @@ import { closestScrollableY } from "@web/core/utils/scrolling";
 import { _t } from "@web/core/l10n/translation";
 import { localization } from "@web/core/l10n/localization";
 import { isBrowserSafari } from "@web/core/browser/feature_detection";
-import { loadAssetsWithToggleControls, loadIframe } from "@mail/convert_inline/utils";
+import { loadAssetsWithToggleControls, loadIframe } from "@mail/convert_inline/iframe_utils";
 
 const IFRAME_VALUE_SELECTOR = ".o_mass_mailing_value";
 const MASS_MAILING_IFRAME_ASSETS = [
@@ -252,10 +252,7 @@ export class MassMailingIframe extends Component {
         this.iframeRef.el.contentWindow.addEventListener("beforeUnload", () => {
             this.iframeRef.el.removeAttribute("is-ready");
         });
-        this.iframeLoaded.resolve({
-            iframe: this.iframeRef.el,
-            bundleControls: this.bundleControls,
-        });
+        this.iframeLoaded.resolve(this.iframeRef.el);
         this.props.onIframeLoad?.(this.iframeLoaded);
         this.state.ready = true;
     }
@@ -298,7 +295,7 @@ export class MassMailingIframe extends Component {
     }
 
     /**
-     * @returns {Object} bundles { bundleName: activatorObject }
+     * @returns {Promise}
      */
     loadIframeAssets() {
         const { bundleControls, onAssetsLoaded } = loadAssetsWithToggleControls(
@@ -334,7 +331,7 @@ export class MassMailingIframe extends Component {
     getBuilderProps() {
         return {
             overlayRef: this.overlayRef,
-            iframeLoaded: this.iframeLoaded.then((iframeInfo) => iframeInfo.iframe),
+            iframeLoaded: this.iframeLoaded,
             snippetsName: "mass_mailing.email_designer_snippets",
             config: this.props.config,
             isMobile: this.state.isMobile,
