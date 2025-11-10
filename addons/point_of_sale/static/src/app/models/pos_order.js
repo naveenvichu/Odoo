@@ -530,7 +530,12 @@ export class PosOrder extends PosOrderAccounting {
     }
 
     isPaid() {
-        return this.orderHasZeroRemaining;
+        // Return true if order has payment lines and no due is remaining.
+        if (this.payment_ids.length > 0) {
+            return this.orderHasZeroRemaining;
+        }
+        // Check if multiple payment methods are configured.
+        return this.config_id.payment_method_ids.length > 1;
     }
 
     isRefundInProcess() {

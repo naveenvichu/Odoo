@@ -236,6 +236,10 @@ registry.category("web_tour.tours").add("test_zero_decimal_places_currency", {
             FeedbackScreen.checkTicketData({
                 total_amount: "100",
             }),
+            FeedbackScreen.clickNextOrder(),
+            ProductScreen.clickDisplayedProduct("Test Product", true, "1.00"),
+            ProductScreen.clickPayButton(),
+            Chrome.clickBtn("Bank"),
         ].flat(),
 });
 
