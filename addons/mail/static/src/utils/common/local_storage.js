@@ -10,8 +10,15 @@ const LOCAL_STORAGE_SUBVERSION = 0;
  */
 
 export function getCurrentLocalStorageVersion() {
-    const [major, minor] = session.server_version_info ?? "1.0";
-    return [major, minor, LOCAL_STORAGE_SUBVERSION].join(".");
+    try {
+        const [major, minor] = session.server_version_info;
+        return [major, minor, LOCAL_STORAGE_SUBVERSION].join(".");
+    } catch (err) {
+        console.warn(
+            "Could not parse server_version_info from session (probably missing). Please provide it!"
+        );
+        throw err;
+    }
 }
 
 /**
@@ -61,6 +68,6 @@ export function parseRawValue(rawValue) {
     try {
         return JSON.parse(rawValue);
     } catch {
-        // noop
+        return undefined;
     }
 }
