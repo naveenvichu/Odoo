@@ -15,6 +15,9 @@ import datetime
 import enum
 import io
 import struct
+from pathlib import Path
+
+from .tools import config
 
 try:
     import zlib
@@ -38,10 +41,10 @@ ZIP64_VERSION = 45
 
 @dataclasses.dataclass
 class ZipDataDescriptor:
-    _signature = b'PK\7\x08'
     _struct = '<4sIII'
     _struct_64 = '<4sIQQ'
 
+    signature = b'PK\7\x08'  # noqa: RUF045
     crc32: int
     compressed_size: int
     uncompressed_size: int
@@ -51,7 +54,7 @@ class ZipDataDescriptor:
             zip64 = self.uncompressed_size > 0xFF_FF_FF_FF
         return struct.pack(
             self._struct_64 if zip64 else self._struct,
-            self._signature,
+            self.signature,
             self.crc32,
             self.compressed_size,
             self.uncompressed_size,
@@ -61,20 +64,19 @@ class ZipDataDescriptor:
     def unpack(cls, data, zip64=False):
         dd_struct = cls._struct_64 if zip64 else cls._struct
         if len(data) == struct.calcsize(dd_struct) - 4:
-            data = cls._signature + data
+            data = cls.signature + data
         sign, crc32, csize, usize = struct.unpack(dd_struct, data)
-        if sign != cls._signature:
+        if sign != cls.signature:
             raise ValueError
         return cls(crc32, csize, usize)
 
 
 @dataclasses.dataclass
 class ZipLocalFileHeader:
-    _signature = b'PK\3\4'
     _struct = '<4sHHHHHIIIHH'
     _length = struct.calcsize(_struct)
 
-    signature: bytes
+    signature = b'PK\3\4'  # noqa: RUF045
     version: int
     flags: 'ZipFlags'
     compression: 'CompressionMethod'
@@ -83,13 +85,13 @@ class ZipLocalFileHeader:
     compressed_size: int
     uncompressed_size: int
     filename: bytes
-    extra_fields: dict['ExtraFieldId', '_ExtraField | bytes']
+    extra_fields: dict['ExtraFieldId | int', '_ExtraField | bytes']
 
     def pack(self):
         extra_fields = b''.join([ef.pack() for ef in self.extra_fields])
         return struct.pack(
             self._struct,
-            self._signature,
+            self.signature,
             self.version,
             self.flags.pack(),
             self.compression,
@@ -105,7 +107,7 @@ class ZipLocalFileHeader:
     def unpack(cls, file_header):
         signature, *headers, filename_len, extra_fields_len = list(struct.unpack(
             cls._struct, file_header[:cls._length]))
-        if signature != cls._signature:
+        if signature != cls.signature:
             e = "invalid signature"
             raise ValueError(e)
         if len(file_header) != (cls._length + filename_len + extra_fields_len):
@@ -120,11 +122,11 @@ class ZipLocalFileHeader:
         i = 0
         extra_fields = {}
         while i < extra_fields_len:
-            id_, size = struct.unpack('HH', extra_fields_data[i:i + 4])
+            ef_id, size = struct.unpack('HH', extra_fields_data[i:i + 4])
             extra_field = extra_fields[i:i + size]
-            extra_fields[id_] = (
+            extra_fields[ef_id] = (
                 extra_field_cls.unpack(extra_field)
-                if (extra_field_cls := _ExtraField._registry.get(id_)) else
+                if (extra_field_cls := _ExtraField._registry.get(ef_id)) else
                 extra_field
             )
             i += 4 + size
@@ -203,19 +205,23 @@ class ExtraFieldId(enum.IntEnum):
 
 class _ExtraField:
     _registry = {}
-    id: ExtraFieldId
+
+    _struct: bytes
+    extra_field_id: ExtraFieldId
+    _struct_size: int
 
     @classmethod
     def unpack(cls, data):
-        id_, _size, *args = struct.unpack(cls._struct, data)
-        assert id_ == cls.id
+        extra_field_id, _size, *args = struct.unpack(cls._struct, data)
+        assert extra_field_id == cls.extra_field_id, \
+            f"expected {cls.extra_field_id!r}, got {extra_field_id}"
         return cls(*args)
 
     def pack(self):
         return struct.pack(
             self._struct,
-            self.id,
-            self._struct_size - 4,
+            self.extra_field_id,
+            struct.calcsize(self._struct),
             *(
                 getattr(self, field.name)
                 for field in dataclasses.fields(self)
@@ -224,15 +230,17 @@ class _ExtraField:
 
     def __init_subclass__(cls, **kwargs):
         super().__init_subclass__(**kwargs)
-        if _ExtraField in cls.__bases__:
-            cls._registry[cls.id] = cls
+        assert cls._struct.startswith('HH'), \
+            f"Missing room for extra field, id and size: {cls._struct}"
+        other_cls = cls._registry.setdefault(cls.extra_field_id, cls)
+        assert other_cls is cls, \
+            f"conflicting classes for {cls.extra_field_id!r}: {other_cls} vs {cls}"
 
 
 @dataclasses.dataclass
 class _Zip64(_ExtraField):
-    id = ExtraFieldId.ZIP64
+    extra_field_id = ExtraFieldId.ZIP64  # noqa: RUF045
     _struct = 'HHQQQI'
-    _struct_size = struct.calcsize(_struct)
 
     original_size: int
     compressed_size: int
@@ -249,16 +257,34 @@ def write(attachments):
         return chunk
 
     for att in attachments:
-        need_zip64 = att.file_size > 0xFF_FF_FF_FF
+        att_path = Path(config.filestore(att.env.cr.dbname)).joinpath(att.store_fname)
+
+        if att.file_size <= 1500:  # Maximum Transmission Unit (MTU)
+            # The file fits in a single IP packet, send it right away.
+            content = att_path.read_bytes()
+            yield send(ZipLocalFileHeader(
+                version=20,
+                flags=(),
+                compression=CompressionMethod.NO_COMPRESSION,
+                modification=att.write_date,
+                crc32=zlib.crc32(content, 0),
+                compressed_size=len(content),
+                uncompressed_size=len(content),
+                filename=att.name,
+                extra_fields={},
+            ).pack())
+            yield send(content)
+            continue
 
         # assume non-text mimetypes are compressed already
         compression = (
             CompressionMethod.DEFLATED
             if (att.mimetype or '').startswith('text/') else
-            CompressionMethod.NO_COMPRESSION
+            CompressionMethod.NO_COMPRESSION  # 0, falsy
         )
-
         extra_fields = {}
+
+        need_zip64 = att.file_size > 0xFF_FF_FF_FF
         if need_zip64:
             extra_fields[ExtraFieldId.ZIP64] = _Zip64(
                 original_size=0,
@@ -268,7 +294,6 @@ def write(attachments):
             )
 
         local_file_header = ZipLocalFileHeader(
-            ZipLocalFileHeader._signature,
             version=45 if need_zip64 else 20,
             flags=ZipFlags(
                 data_descriptor=True,
@@ -288,10 +313,7 @@ def write(attachments):
             compress = zlib.compressobj(wbits=-15)
             compressed_size = 0
 
-        path = werkzeug.security.safe_join(
-            os.path.abspath(config.filestore(att.env.cr.dbname)),
-            att.store_fname)
-        with open(path, 'rb') as file:
+        with att_path.open('rb') as file:
             while chunk := file.read(io.DEFAULT_BUFFER_SIZE):
                 crc32 = zlib.crc32(chunk, crc32)
                 if compression:
@@ -299,13 +321,20 @@ def write(attachments):
                     compressed_size += len(chunk)
                 yield send(chunk)
 
-        yield send(struct.pack(
-            '<4sIQQ' if need_zip64 else '<4sIII',
-            b'PK\7\x08',
-            crc32,
-            compressed_size if compression else att.file_size,
-            att.file_size,
-        ))
+        if compression:
+            yield send(ZipDataDescriptor(
+                crc32,
+                compressed_size,
+                att.file_size,
+            ).pack(zip64=need_zip64))
+            del compress, compressed_size
+        else:
+            yield send(ZipDataDescriptor(
+                crc32,
+                att.file_size,
+                att.file_size,
+            ).pack(zip64=need_zip64))
+
 
     # TODO: central directory
     ...
