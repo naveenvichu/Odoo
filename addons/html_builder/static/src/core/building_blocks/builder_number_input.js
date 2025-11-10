@@ -7,10 +7,8 @@ import {
     useInputDebouncedCommit,
 } from "../utils";
 import { BuilderComponent } from "./builder_component";
-import {
-    BuilderTextInputBase,
-    textInputBasePassthroughProps,
-} from "@html_builder/core/building_blocks/builder_text_input_base";
+import { BuilderNumberInputBase } from "@html_builder/core/building_blocks/builder_number_input_base";
+import { textInputBasePassthroughProps } from "./builder_input_base";
 import { useChildRef } from "@web/core/utils/hooks";
 import { pick } from "@web/core/utils/objects";
 
@@ -28,7 +26,7 @@ export class BuilderNumberInput extends Component {
         composable: { type: Boolean, optional: true },
         applyWithUnit: { type: Boolean, optional: true },
     };
-    static components = { BuilderComponent, BuilderTextInputBase };
+    static components = { BuilderComponent, BuilderNumberInputBase };
     static defaultProps = {
         composable: false,
         applyWithUnit: true,
@@ -117,20 +115,10 @@ export class BuilderNumberInput extends Component {
                 .trim()
                 .replace(/[^0-9.-\s]/g, "")
                 .replace(/(?<!^|\s)-/g, "");
-        } else {
-            displayValue = displayValue
-                .trim()
-                // Remove any space after a "-" to accept "- 10" as "-10"
-                .replace(/-\s*/g, "-")
-                .split(" ")[0]
-                .replace(/[^0-9.-]/g, "")
-                // Only keep "-" if it is at the start
-                .replace(/(?<!^)-/g, "")
-                // Only keep the first "."
-                .replace(/^([^.]*)\.?(.*)/, (_, a, b) => a + (b ? "." + b.replace(/\./g, "") : ""));
+            displayValue = displayValue.split(" ").map(this.clampValue.bind(this)).join(" ");
         }
-        displayValue =
-            displayValue.split(" ").map(this.clampValue.bind(this)).join(" ") || this.props.default;
+        displayValue ||= this.props.default;
+
         return this.convertSpaceSplitValues(displayValue, (value) => {
             if (value === "") {
                 return value;
@@ -163,22 +151,46 @@ export class BuilderNumberInput extends Component {
     }
 
     onKeydown(e) {
-        if (!["ArrowUp", "ArrowDown"].includes(e.key)) {
+        if (!this.props.composable) {
             return;
         }
-        const values = e.target.value.split(" ").map((number) => parseFloat(number) || 0);
-        if (e.key === "ArrowUp") {
+
+        const allowedKeys = [
+            "Backspace",
+            "Delete",
+            // "ArrowUp",
+            // "ArrowDown",
+            "ArrowLeft",
+            "ArrowRight",
+            "Tab",
+            "Enter",
+            "Home",
+            "End",
+            "PageUp",
+            "PageDown",
+        ];
+
+        if (["ArrowUp", "ArrowDown"].includes(e.key)) {
+            const step = this.props.step || 1;
+            const values = e.target.value.split(" ").map((number) => parseFloat(number) || 0);
             values.forEach((value, i) => {
-                values[i] = this.clampValue(value + (this.props.step || 1));
+                values[i] = this.clampValue(value + (e.key === "ArrowUp" ? step : -step));
             });
-        } else if (e.key === "ArrowDown") {
-            values.forEach((value, i) => {
-                values[i] = this.clampValue(value - (this.props.step || 1));
-            });
+            e.target.value = values.join(" ");
+            this.preview(e.target.value);
+            this.debouncedCommitValue();
+            return;
         }
-        e.target.value = values.join(" ");
-        this.preview(e.target.value);
-        this.debouncedCommitValue();
+
+        if (e.altKey || e.ctrlKey || allowedKeys.includes(e.key)) {
+            return;
+        }
+
+        const isValidChar = /^[0-9+\-.,\s]$/.test(e.key);
+        if (!isValidChar) {
+            e.preventDefault();
+            return;
+        }
     }
 
     get textInputBaseProps() {

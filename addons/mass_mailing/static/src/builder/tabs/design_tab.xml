@@ -152,8 +152,7 @@
     <t t-set="prefix" t-value="`--separator-`"/>
     <BuilderContext action="'mass_mailing.CustomizeMailingVariable'">
         <BuilderRow label.translate="Separators" extraLabelClass="'fw-bolder'">
-            <BuilderNumberInput actionParam="{ variable: `${prefix}border-top-width` }" unit="'px'" saveUnit="'px'" min="0"
-                default="0" composable="true"/>
+            <BuilderNumberInput actionParam="{ variable: `${prefix}border-top-width` }" unit="'px'" saveUnit="'px'" min="0" default="0"/>
             <BuilderSelect actionParam="{ variable: `${prefix}border-style` }">
                 <BuilderSelectItem title.translate="Solid" actionValue="'solid'"><div class="o-hb-border-preview" style="border-style: solid;"/></BuilderSelectItem>
                 <BuilderSelectItem title.translate="Dashed" actionValue="'dashed'"><div class="o-hb-border-preview" style="border-style: dashed;"/></BuilderSelectItem>
