@@ -2,7 +2,7 @@
 <templates xml:space="preserve">
     <t t-name="web.DateTimePickerPopover">
         <DateTimePicker t-props="props.pickerProps">
-            <t t-set-slot="buttons">
+            <t t-set-slot="buttons" t-if="props.pickerProps.showButtons">
                 <div class="o_datetime_buttons d-flex gap-2">
                     <button
                         class="btn btn-sm btn-secondary"
