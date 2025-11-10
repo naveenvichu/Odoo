@@ -9,3 +9,25 @@ patch(HtmlImageSelector.prototype, {
         return domain;
     },
 });
+
+patch(HtmlImageSelector, {
+    mediaExtraClasses: HtmlImageSelector.mediaExtraClasses.concat(
+        "social_media_img",
+        (props) => {
+            const closestDivEl = props.node?.parentElement.closest("div");
+            if (closestDivEl?.matches(".s_social_media, .s_share")) {
+                return "social_media_img";
+            }
+        },
+        (props) => {
+            const closestDivEl = props.node?.parentElement.closest("div");
+            if (closestDivEl?.matches(".s_social_media, .s_share")) {
+                for (const element of props.node.classList) {
+                    if (element.match(/fa-\d{1}x/) || element == "small_social_icon") {
+                        return element;
+                    }
+                }
+            }
+        }
+    ),
+});
