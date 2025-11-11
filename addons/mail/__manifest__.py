@@ -123,6 +123,7 @@ For more specific needs, you may also assign custom-defined actions
         'views/discuss/discuss_call_history_views.xml',
         'views/res_company_views.xml',
         "views/mail_scheduled_message_views.xml",
+        "views/audit_trail_views.xml",
         "data/mail_canned_response_data.xml",
         'data/mail_templates_invite.xml',
         'data/web_tour_tour.xml',
