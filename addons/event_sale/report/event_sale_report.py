@@ -13,7 +13,6 @@ class EventSaleReport(models.Model):
     _auto = False
     _rec_name = 'sale_order_line_id'
 
-    event_type_id = fields.Many2one('event.type', string='Event Type', readonly=True)
     event_id = fields.Many2one('event.event', string='Event', readonly=True)
     event_date_begin = fields.Date(string='Event Start Date', readonly=True)
     event_date_end = fields.Date(string='Event End Date', readonly=True)
