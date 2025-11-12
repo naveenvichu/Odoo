@@ -1,6 +1,5 @@
-from typing import Self
-
 from odoo import api, models
+from odoo.orm.types import Self
 
 
 class DummyMethods:
@@ -90,7 +89,6 @@ class DummyMethods:
     @classmethod
     def class_method(cls, a):
         """
-        :param cls:
         :param a: an A
         """
         pass

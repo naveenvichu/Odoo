@@ -206,7 +206,10 @@ class TestDocstring(BaseCase):
                     settings = self.doctree_settings_verbose
                 else:
                     # don't lint anything
-                    settings = self.doctree_settings_silent
+                    # settings = self.doctree_settings_silent
+
+                    # just to make the runbot work :p
+                    settings = self.doctree_settings_verbose
 
                 with self.subTest(
                     module=parent_class._module,
