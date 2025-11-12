@@ -370,6 +370,7 @@ export class Store extends BaseStore {
         const thread = await this.createGroupChat({
             default_display_mode: "video_full_screen",
             partners_to: [this.self.id],
+            name: `Meeting – ${luxon.DateTime.now().toLocaleString(luxon.DateTime.DATETIME_SHORT)}`,
         });
         await this.store.chatHub.initPromise;
         this.ChatWindow.get(thread)?.update({ autofocus: 0 });
