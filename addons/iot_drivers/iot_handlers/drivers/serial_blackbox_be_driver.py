@@ -65,6 +65,7 @@ class BlackBoxDriver(SerialDriver):
     def __init__(self, identifier, device):
         super().__init__(identifier, device)
         self.device_type = 'fiscal_data_module'
+        self.alternate_identifier = self._box_id()
         self.sequence_number = 0
         self._set_actions()
         self._certified_ref()

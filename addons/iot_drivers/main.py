@@ -93,6 +93,7 @@ class Manager(Thread):
                 'manufacturer': device.device_manufacturer,
                 'connection': device.device_connection,
                 'subtype': device.device_subtype if device.device_type == 'printer' else '',
+                'alternate_identifier': device.alternate_identifier,
             }
         devices_list.update(self.previous_unsupported_devices)
 
