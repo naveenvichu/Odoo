@@ -274,6 +274,47 @@ export class ProductScreen extends Component {
             this.pos.setDiscountFromUI(last_orderline, code.value);
         }
     }
+<<<<<<< ff484a674f841643fb729fc1db29c546e9aca3f7
+||||||| 0f4b9937879ed25a892b3fa4f6dd0b0f4a10abc9
+    async _parseElementsFromGS1(parsed_results) {
+        const productBarcode = parsed_results.find((element) => element.type === "product");
+        const lotBarcode = parsed_results.find((element) => element.type === "lot");
+        const qty = parsed_results.find((element) => element.type === "quantity");
+        const product = await this._getProductByBarcode(productBarcode);
+        const customProductOptions = {};
+        if (
+            qty &&
+            product?.uom_id[0] &&
+            qty?.rule?.associated_uom_id &&
+            product.uom_id[0] == qty.rule.associated_uom_id[0]
+        ) {
+            customProductOptions.quantity = qty.value;
+        }
+        return { product, lotBarcode, customProductOptions };
+    }
+=======
+    async _parseElementsFromGS1(parsed_results) {
+        const productBarcode = parsed_results.find((element) => element.type === "product");
+        const lotBarcode = parsed_results.find((element) => element.type === "lot");
+        const qty = parsed_results.find((element) => element.type === "quantity");
+        const product = await this._getProductByBarcode(productBarcode);
+        const customProductOptions = {};
+        if (
+            qty &&
+            product?.uom_id[0] &&
+            qty?.rule?.associated_uom_id &&
+            product.uom_id[0] == qty.rule.associated_uom_id[0]
+        ) {
+            customProductOptions.quantity = qty.value;
+        }
+        if (product?._getPackagingQty(productBarcode)) {
+            customProductOptions.quantity = customProductOptions.quantity
+                ? customProductOptions.quantity * product._getPackagingQty(productBarcode)
+                : product._getPackagingQty(productBarcode);
+        }
+        return { product, lotBarcode, customProductOptions };
+    }
+>>>>>>> e1224db69bb4e609632ec456433e2aa5ba63f228
     /**
      * Add a product to the current order using the product identifier and lot number from parsed results.
      * This function retrieves the product identifier and lot number from the `parsed_results` parameter.
