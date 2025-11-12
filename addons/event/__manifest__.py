@@ -26,6 +26,7 @@ Key Features
         'views/event_mail_views.xml',
         'views/event_registration_views.xml',
         'views/event_slot_views.xml',
+        'views/event_type_views.xml',
         'views/event_event_views.xml',
         'views/event_stage_views.xml',
         'report/event_event_templates.xml',

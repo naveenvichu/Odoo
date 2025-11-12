@@ -66,6 +66,7 @@
                                 </div>
                             </div>
                             <field name="lang"/>
+                            <field name="event_type_id" string="Template"/>
                             <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color', 'no_quick_create': True}"/>
                         </group>
                         <group name="right_event_details">
@@ -315,6 +316,7 @@
                 <filter string="Online" name="filter_online" domain="[('address_id', '=', False)]"/>
                 <group>
                     <filter string="Responsible" name="responsible" context="{'group_by': 'user_id'}"/>
+                    <filter string="Template" name="event_type_id" context="{'group_by': 'event_type_id'}"/>
                     <!--
                     TODO the "groups" attribute is not directly useful here: the
                     whole event app is supposed to be hidden for those lambda
