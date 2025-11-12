@@ -82,7 +82,7 @@ export class EmailComputeStylePlugin extends Plugin {
             set: () => false,
             deleteProperty: () => false,
             get: (target, key, receiver) => {
-                if (!(key in target)) {
+                if (typeof key === "string" && !(key in target)) {
                     this.registerStyleProperty(key);
                     this.getStaticStyle(element, target);
                 }

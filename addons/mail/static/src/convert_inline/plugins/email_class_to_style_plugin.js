@@ -196,7 +196,7 @@ export class EmailClassToStylePlugin extends Plugin {
             ([, propertyInfoA], [, propertyInfoB]) =>
                 propertyInfoA.sequence - propertyInfoB.sequence
         );
-        nodeRules.styleInfo = styleInfo;
+        nodeRules.styleInfo = new StyleInfo(styleInfoEntries);
         return nodeRules.styleInfo;
     }
 
