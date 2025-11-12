@@ -3,7 +3,7 @@
 <data>
 <template id="report_repairorder">
         <t t-set="o" t-value="doc"/>
-            <t t-call="web.external_layout">
+            <t t-call="web.external_layout" true="True">
                 <t t-set="o" t-value="o.with_context(lang=o.partner_id.lang)" />
                 <div class="page">
                     <div class="oe_structure"/>

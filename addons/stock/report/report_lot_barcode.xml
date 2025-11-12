@@ -2,7 +2,7 @@
 <odoo>
 <data>
 <template id="report_lot_label">
-    <t t-call="web.basic_layout">
+    <t t-call="web.basic_layout" true="True">
         <t t-set='nRows' t-value='12'/>
         <t t-set='nCols' t-value='4'/>
         <div class="oe_structure"></div>

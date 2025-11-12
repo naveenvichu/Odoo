@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <template id="nav_online_invoice_xml_3_0">
-        <InvoiceData xmlns="http://schemas.nav.gov.hu/OSA/3.0/data" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://schemas.nav.gov.hu/OSA/3.0/data invoiceData.xsd"
-            xmlns:common="http://schemas.nav.gov.hu/NTCA/1.0/common" xmlns:base="http://schemas.nav.gov.hu/OSA/3.0/base">
+        <InvoiceData xmlns="http://schemas.nav.gov.hu/OSA/3.0/data" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+            xmlns:common="http://schemas.nav.gov.hu/NTCA/1.0/common" xmlns:base="http://schemas.nav.gov.hu/OSA/3.0/base" xsi:schemaLocation="http://schemas.nav.gov.hu/OSA/3.0/data invoiceData.xsd">
             <invoiceNumber t-out="invoice.name"/>
             <invoiceIssueDate t-out="invoiceIssueDate"/>
             <completenessIndicator t-out="format_bool(completenessIndicator)"/>
@@ -109,7 +109,7 @@
         </InvoiceData>
     </template>
 
-    <template id="nav_online_invoice_xml_3_0_simple_address" xmlns:base="http://schemas.nav.gov.hu/OSA/3.0/base">
+    <template xmlns:base="http://schemas.nav.gov.hu/OSA/3.0/base" id="nav_online_invoice_xml_3_0_simple_address">
         <base:simpleAddress>
             <base:countryCode t-out="partner.country_code"/>
             <base:region t-if="partner.state_id" t-out="partner.state_id.name"/>
@@ -119,7 +119,7 @@
         </base:simpleAddress>
     </template>
 
-    <template id="nav_online_invoice_xml_3_0_tax_number" xmlns:base="http://schemas.nav.gov.hu/OSA/3.0/base">
+    <template xmlns:base="http://schemas.nav.gov.hu/OSA/3.0/base" id="nav_online_invoice_xml_3_0_tax_number">
         <t t-if="vat">
             <t t-if="'-' in vat">
                 <base:taxpayerId t-out="vat[:8]"/>
@@ -199,10 +199,9 @@
                 <lineNetAmountHUF t-out="float_repr(line_values['lineNetAmountHUF'], 2)"/>
             </lineNetAmountData>
             <lineVatRate>
-                <t t-call="l10n_hu_edi.nav_online_invoice_xml_3_0_vat_rate">
-                    <t t-set="tax" t-value="line_values['vat_tax']"/>
-                    <t t-set="vatPercentage" t-value="line_values['vatPercentage']"/>
-                </t>
+                <t t-call="l10n_hu_edi.nav_online_invoice_xml_3_0_vat_rate"
+                    tax="line_values['vat_tax']"
+                    vatPercentage="line_values['vatPercentage']"/>
             </lineVatRate>
             <lineVatData t-if="line_values['lineVatData']">
                 <lineVatAmount t-out="float_repr(line_values['lineVatAmount'], 2)"/>
