@@ -12,7 +12,9 @@ import { accountTaxHelpers } from "@account/helpers/account_tax";
 patch(PosStore.prototype, {
     async onClickSaleOrder(clickedOrderId) {
         const sale_order = await this._getSaleOrder(clickedOrderId);
-
+        await this._processSaleOrder(sale_order);
+    },
+    async _processSaleOrder(sale_order) {
         const currentSaleOrigin = this.getOrder()
             .getOrderlines()
             .find((line) => line.sale_order_origin_id)?.sale_order_origin_id;
@@ -33,9 +35,9 @@ patch(PosStore.prototype, {
             this.getOrder().setPartner(sale_order.partner_id);
         }
 
-        // Fiscal position should be set after the partner is set
-        // to ensure that the fiscal position is correctly computed
-        // based on sale order.
+        // Fiscal position shoiscal position is correctly computed
+        // based on sale order.uld be set after the partner is set
+        // to ensure that the f
         const orderFiscalPos = sale_order.fiscal_position_id;
         this.getOrder().update({
             fiscal_position_id: orderFiscalPos,
