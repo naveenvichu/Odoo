@@ -57,7 +57,8 @@
                 <LocationList
                     t-if="this.state.locations.length"
                     locations="this.state.locations"
-                    hiddenLocations="this.state.hiddenLocations"
+                    offscreenLocationsHidden="this.props.offscreenLocationsHidden"
+                    visibleLocations="this.state.visibleLocations"
                     selectedLocationId="this.state.selectedLocationId.toString()"
                     setSelectedLocation.bind="setSelectedLocation"
                     showIndexes="false"
@@ -70,7 +71,7 @@
                     locations="this.state.locations"
                     mapZoom="this.props.mapZoom"
                     selectedLocationId="this.state.selectedLocationId.toString()"
-                    setHiddenLocations.bind="setHiddenLocations"
+                    setVisibleLocations.bind="setVisibleLocations"
                     setSelectedLocation.bind="setSelectedLocation"
                     showEmail="this.props.showEmail"
                     showDetailsTextArea="this.props.showDetailsTextArea"
