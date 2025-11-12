@@ -263,4 +263,8 @@ class TestDocstring(BaseCase):
     def _stringify_annotation(self, sign_type):
         if isinstance(sign_type, type):
             sign_type = sign_type.__name__
-        return str(sign_type)
+        if not isinstance(sign_type, str):
+            sign_type = str(sign_type)
+        if sign_type.startswith('typing.'):
+            sign_type = sign_type.strip('typing.')
+        return sign_type
