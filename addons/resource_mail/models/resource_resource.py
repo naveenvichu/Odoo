@@ -3,6 +3,7 @@
 from random import randint
 
 from odoo import fields, models
+from odoo.addons.mail.tools.discuss import Store
 
 
 class ResourceResource(models.Model):
@@ -14,5 +15,9 @@ class ResourceResource(models.Model):
     color = fields.Integer(default=_default_color)
     im_status = fields.Char(related='user_id.im_status')
 
-    def get_avatar_card_data(self, fields):
-        return self.read(fields)
+    def _get_store_avatar_card_fields(self, target):
+        return [
+            "name",
+            "resource_type",
+            Store.One("user_id", self.user_id._get_store_avatar_card_fields(target))
+        ]
