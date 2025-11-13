@@ -76,7 +76,7 @@
                             Select a return reason...
                         </option>
                         <t t-foreach="content.reasons" t-as="reason" t-key="reason.id">
-                            <option t-att-value="reason.name" t-out="reason.name"/>
+                            <option t-att-value="reason.id" t-out="reason.name"/>
                         </t>
                     </select>
                     <button
