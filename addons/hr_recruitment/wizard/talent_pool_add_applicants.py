@@ -72,8 +72,20 @@ class TalentPoolAddApplicants(models.TransientModel):
                 "target": "current",
                 "res_id": talents.id,
             }
-        else:
+        if not talents:
             return {
                 "type": "ir.actions.client",
                 "tag": "soft_reload",
             }
+        message = self.env._("%s have been successfully added to the talent pool.", ", ".join(talents.mapped("partner_name")))
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': self.env._("Talent Pool Notification"),
+                'type': 'success',
+                'message': message,
+                'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'},
+            },
+        }

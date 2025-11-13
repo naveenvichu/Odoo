@@ -14,6 +14,13 @@
                     />
                     <button
                         name="action_talent_pool_add_applicants"
+                        string="Add to Pool"
+                        type="object"
+                        invisible="context.get('default_talent_pool_ids')"
+                        groups="hr_recruitment.group_hr_recruitment_user"
+                    />
+                    <button
+                        name="action_talent_pool_add_applicants"
                         type="object"
                         class="btn-primary"
                         string="Add Applicants "
