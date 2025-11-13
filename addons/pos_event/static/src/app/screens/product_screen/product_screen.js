@@ -239,6 +239,8 @@ patch(ProductScreen.prototype, {
                             value_text_box: answer,
                         },
                     ]),
+                    // TODO: remove this and add multiChoice or rename.
+                    // simpleChoice could be renamed to work with both dropdown and such (see fix)
                     registration_answer_choice_ids: Object.entries({
                         ...simpleChoice,
                         ...globalSimpleChoice,
