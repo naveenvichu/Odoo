@@ -62,7 +62,8 @@ export class ReturnOrderDialog extends Component {
     }
 
     async onContinue() {
-        const errorMessage = this._getErrorMessage();
+        const returnReason = document.querySelector('select[name="return_reason"]').value;
+        const errorMessage = this._getErrorMessage(returnReason);
         if (errorMessage) {
             this.dialog.add(ConfirmationDialog, {
                 title: _t("Error"),
@@ -82,11 +83,11 @@ ${companyDetails}`),
             confirmLabel: _t("Download Label"),
             cancelLabel: _t("Close"),
             confirm: async () => {
-                debugger
                 await download({
                     url: 'return_order/download_label',
                     data: {
                         product_details: JSON.stringify(this.state.products),
+                        return_reason: returnReason,
                     },
                 });
             },
@@ -94,9 +95,8 @@ ${companyDetails}`),
         });
     }
 
-    _getErrorMessage() {
-        const returnReasons = document.querySelector('select[name="return_reason"]');
-        if (!returnReasons.value) {
+    _getErrorMessage(returnReason) {
+        if (!returnReason) {
             return _t("Please select a return reason.");
         }
         const noReturnProduct = this.state.products.every(product => Number(product.quantity) === 0);

@@ -1,6 +1,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 import json
+from collections import defaultdict
 
 from odoo.exceptions import AccessError, MissingError
 from odoo.http import request, route
@@ -89,13 +90,26 @@ class CustomerPortal(sale_portal.CustomerPortal):
         return result
     
     @route('/my/orders/return_order/download_label', type='http', auth="user")
-    def return_order_dowload_label(self, product_details='', token=False):
+    def return_order_dowload_label(self, product_details='', return_reason='', token=False):
         """
         """
-        breakpoint()
         product_details = json.loads(product_details)
-        picking_ids = [data['picking_id'] for data in product_details]
-        pdf = request.env['ir.actions.report'].sudo()._render_qweb_pdf('stock.return_label_report', picking_ids)[0]
+        # print("\n\n\n product_details", product_details)
+        selected_products_per_delivery = defaultdict(list)
+        for product_data in product_details:
+            if product_data.get('quantity'):
+                selected_products_per_delivery[product_data['delivery_id']].append(product_data['product_id'])
+        
+        return_data = {
+            'selected_products_per_delivery': selected_products_per_delivery,
+            'return_reason': return_reason,
+        }
+
+        pdf = request.env['ir.actions.report'].sudo()._render_qweb_pdf(
+            'website_sale_stock.action_report_return_slip',
+            list(selected_products_per_delivery.keys()), return_data
+        )[0]
+        print("\n\n\n new", selected_products_per_delivery.keys())
         pdfhttpheaders = [
             ('Content-Type', 'application/pdf'),
             ('Content-Length', len(pdf)),
