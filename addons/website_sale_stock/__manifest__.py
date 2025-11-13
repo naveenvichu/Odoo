@@ -24,6 +24,7 @@ Then it can be made specific at the product level.
         'views/return_reason_views.xml',  # used in res_config_settings_views.xml file
         'views/res_config_settings_views.xml',
         'views/sale_portal_templates.xml',
+        'views/stock_picking_views.xml',
         'views/website_sale_stock_templates.xml',
         'views/website_pages_views.xml',
 
