@@ -1,13 +1,14 @@
 import glob
 import itertools
 import os
-import sys
+from contextlib import suppress
+
+from odoo.modules.db import DatabaseExists, _create_empty_database
+from odoo.modules.module import MANIFEST_NAMES, Manifest
+from odoo.tools import config
 
 from . import Command
 from .server import main
-from odoo.modules.module import Manifest, MANIFEST_NAMES
-from odoo.service.db import _create_empty_database, DatabaseExists
-from odoo.tools import config
 
 
 class Start(Command):
@@ -50,13 +51,9 @@ class Start(Command):
             cmdargs.extend(('-d', args.db_name))
 
         # TODO: forbid some database names ? eg template1, ...
-        try:
+        with suppress(DatabaseExists):
             _create_empty_database(args.db_name)
             config['init']['base'] = True
-        except DatabaseExists as e:
-            pass
-        except Exception as e:
-            sys.exit("Could not create database `%s`. (%s)" % (args.db_name, e))
 
         if '--db-filter' not in cmdargs:
             cmdargs.append('--db-filter=^%s$' % args.db_name)
