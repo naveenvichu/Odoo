@@ -34,120 +34,72 @@ try:
 except ImportError:
     lzma = None
 
+MAX_INT32 = 0xFF_FF_FF_FF  # 4GiB - 1
 
-DEFAULT_VERSION = 20
-ZIP64_VERSION = 45
+
+def parse_time_date(ziptime: int, zipdate: int) -> datetime.datetime:
+    second = (ziptime & 0b11111)
+    minute = (ziptime & 0b11111100000) >> 5
+    hour = (ziptime & 0b1111100000000000) >> 11
+    day = (zipdate & 0b11111)
+    month = (zipdate & 0b111100000) >> 5
+    year = (zipdate & 0b1111111000000000) >> 9
+    return datetime.datetime(1980 + year, month, day, hour, minute, second * 2)
+
+
+def format_time_date(dt: datetime.datetime) -> tuple[int, int]:
+    ziptime = dt.second // 2 + (dt.minute << 5) + (dt.hour << 11)
+    zipdate = dt.day + (dt.month << 5) + (dt.year << 9)
+    return (ziptime, zipdate)
+
+
+class VersionOS(enum.IntEnum):
+    MSDOS = 0
+    AMIGA = 1
+    OPOENVMS = 2
+    UNIX = 3
+    VM_CMS = 4
+    ATARI_ST = 5
+    OS_2_HPFS = 6
+    MACINTOSH = 7
+    Z_SYSTEM = 8
+    CP_M = 9
+    NTFS = 10
+    MVS = 11
+    VSE = 12
+    ACORN_RISC = 13
+    VFAT = 14
+    ALTERNATE_MVS = 15
+    BEOS = 16
+    TANDEM = 17
+    OS_400 = 18
+    DARWIN = 19
+
+
+class Version(enum.IntEnum):
+    DEFAULT = 20
+    ZIP64 = 45
+    UNICODE_FILENAME = 63
 
 
 @dataclasses.dataclass
-class ZipDataDescriptor:
-    _struct = '<4sIII'
-    _struct_64 = '<4sIQQ'
-
-    signature = b'PK\7\x08'  # noqa: RUF045
-    crc32: int
-    compressed_size: int
-    uncompressed_size: int
-
-    def pack(self, zip64=None):
-        if zip64 is None:
-            zip64 = self.uncompressed_size > 0xFF_FF_FF_FF
-        return struct.pack(
-            self._struct_64 if zip64 else self._struct,
-            self.signature,
-            self.crc32,
-            self.compressed_size,
-            self.uncompressed_size,
-        )
-
-    @classmethod
-    def unpack(cls, data, zip64=False):
-        dd_struct = cls._struct_64 if zip64 else cls._struct
-        if len(data) == struct.calcsize(dd_struct) - 4:
-            data = cls.signature + data
-        sign, crc32, csize, usize = struct.unpack(dd_struct, data)
-        if sign != cls.signature:
-            raise ValueError
-        return cls(crc32, csize, usize)
-
-
-@dataclasses.dataclass
-class ZipLocalFileHeader:
-    _struct = '<4sHHHHHIIIHH'
-    _length = struct.calcsize(_struct)
-
-    signature = b'PK\3\4'  # noqa: RUF045
-    version: int
-    flags: 'ZipFlags'
-    compression: 'CompressionMethod'
-    modification: datetime.datetime
-    crc32: int
-    compressed_size: int
-    uncompressed_size: int
-    filename: bytes
-    extra_fields: dict['ExtraFieldId | int', '_ExtraField | bytes']
-
-    def pack(self):
-        extra_fields = b''.join([ef.pack() for ef in self.extra_fields])
-        return struct.pack(
-            self._struct,
-            self.signature,
-            self.version,
-            self.flags.pack(),
-            self.compression,
-            *self.format_time_date(self.modification),
-            self.crc32,
-            self.compressed_size,
-            self.uncompressed_size,
-            len(self.filename),
-            len(extra_fields),
-        ) + self.filename + extra_fields
-
-    @classmethod
-    def unpack(cls, file_header):
-        signature, *headers, filename_len, extra_fields_len = list(struct.unpack(
-            cls._struct, file_header[:cls._length]))
-        if signature != cls.signature:
-            e = "invalid signature"
-            raise ValueError(e)
-        if len(file_header) != (cls._length + filename_len + extra_fields_len):
-            e = "invalid length"
-            raise ValueError(e)
-        headers[1] = ZipFlags.unpack(headers[1])
-        headers[2] = CompressionMethod(headers[2])
-        headers[3:5] = [cls.parse_time_date(headers[3], headers[4])]
-        filename = file_header[cls._length:cls._length + filename_len]
-        extra_fields_data = file_header[cls._length + filename_len:]
-
-        i = 0
-        extra_fields = {}
-        while i < extra_fields_len:
-            ef_id, size = struct.unpack('HH', extra_fields_data[i:i + 4])
-            extra_field = extra_fields[i:i + size]
-            extra_fields[ef_id] = (
-                extra_field_cls.unpack(extra_field)
-                if (extra_field_cls := _ExtraField._registry.get(ef_id)) else
-                extra_field
-            )
-            i += 4 + size
-
-        return cls(signature, *headers, filename, extra_fields)
-
-    @staticmethod
-    def parse_time_date(ziptime: int, zipdate: int) -> datetime.datetime:
-        second = (ziptime & 0b11111)
-        minute = (ziptime & 0b11111100000) >> 5
-        hour = (ziptime & 0b1111100000000000) >> 11
-        day = (zipdate & 0b11111)
-        month = (zipdate & 0b111100000) >> 5
-        year = (zipdate & 0b1111111000000000) >> 9
-        return datetime.datetime(1980 + year, month, day, hour, minute, second * 2)
-
-    @staticmethod
-    def format_time_date(dt: datetime.datetime) -> tuple[int, int]:
-        ziptime = dt.second // 2 + (dt.minute << 5) + (dt.hour << 11)
-        zipdate = dt.day + (dt.month << 5) + (dt.year << 9)
-        return (ziptime, zipdate)
+class InternalAttribute:
+    text: bool
+    _01: bool = dataclasses.field(default=False, repr=False)  # reserved flag
+    control_field_records_precede_logical_records: bool
+    _03: bool = dataclasses.field(default=False, repr=False)  # unused flag
+    _04: bool = dataclasses.field(default=False, repr=False)  # unused flag
+    _05: bool = dataclasses.field(default=False, repr=False)  # unused flag
+    _06: bool = dataclasses.field(default=False, repr=False)  # unused flag
+    _07: bool = dataclasses.field(default=False, repr=False)  # unused flag
+    _08: bool = dataclasses.field(default=False, repr=False)  # unused flag
+    _09: bool = dataclasses.field(default=False, repr=False)  # unused flag
+    _10: bool = dataclasses.field(default=False, repr=False)  # unused flag
+    _11: bool = dataclasses.field(default=False, repr=False)  # unused flag
+    _12: bool = dataclasses.field(default=False, repr=False)  # unused flag
+    _13: bool = dataclasses.field(default=False, repr=False)  # unused flag
+    _14: bool = dataclasses.field(default=False, repr=False)  # unused flag
+    _15: bool = dataclasses.field(default=False, repr=False)  # unused flag
 
 
 class CompressionMethod(enum.IntEnum):
@@ -169,7 +121,7 @@ class CompressionMethod(enum.IntEnum):
 
 
 @dataclasses.dataclass
-class ZipFlags:
+class Flags:
     encrypted_file: bool = False
     compression_option1: bool = False
     compression_option2: bool = False
@@ -177,14 +129,15 @@ class ZipFlags:
     enhanced_deflation: bool = False
     compressed_patched_data: bool = False
     strong_encryption: bool = False
-    _1: bool = dataclasses.field(default=False, repr=False)  # reserved flag
-    _2: bool = dataclasses.field(default=False, repr=False)  # reserved flag
-    _3: bool = dataclasses.field(default=False, repr=False)  # reserved flag
+    _07: bool = dataclasses.field(default=False, repr=False)  # reserved flag
+    _08: bool = dataclasses.field(default=False, repr=False)  # reserved flag
+    _09: bool = dataclasses.field(default=False, repr=False)  # reserved flag
+    _10: bool = dataclasses.field(default=False, repr=False)  # reserved flag
     language_encoding: bool = False
-    _4: bool = dataclasses.field(default=False, repr=False)  # reserved flag
+    _12: bool = dataclasses.field(default=False, repr=False)  # reserved flag
     mask_header_values: bool = False
-    _5: bool = dataclasses.field(default=False, repr=False)  # reserved flag
-    _6: bool = dataclasses.field(default=False, repr=False)  # reserved flag
+    _14: bool = dataclasses.field(default=False, repr=False)  # reserved flag
+    _15: bool = dataclasses.field(default=False, repr=False)  # reserved flag
 
     @classmethod
     def unpack(cls, encoded_flags: int):
@@ -207,19 +160,27 @@ class _ExtraField:
     _registry = {}
 
     _struct: bytes
+    _length: int
     extra_field_id: ExtraFieldId
-    _struct_size: int
 
     @classmethod
     def unpack(cls, data):
-        extra_field_id, _size, *args = struct.unpack(cls._struct, data)
-        assert extra_field_id == cls.extra_field_id, \
-            f"expected {cls.extra_field_id!r}, got {extra_field_id}"
-        return cls(*args)
+        # support unpacking with and without header
+        if len(data) == cls._length + 4:
+            # header present, unpack it
+            extra_field_id, extra_field_size = struct.unpack('<HH', data[:4])
+            if extra_field_id != cls.extra_field_id:
+                raise ValueError(
+                    f"invalid header, expected {cls.extra_field_id!r}, got {extra_field_id}")
+            if extra_field_size != len(data):
+                raise ValueError(
+                    f"invalid header, {extra_field_size=} but {len(data)=}")
+            data = data[4:]
+        return cls(*struct.unpack(cls._struct, data))
 
     def pack(self):
-        return struct.pack(
-            self._struct,
+        # always pack the extra field with its header
+        return struct.pack('<HH' + self._struct.removeprefix('<'),
             self.extra_field_id,
             struct.calcsize(self._struct),
             *(
@@ -230,49 +191,396 @@ class _ExtraField:
 
     def __init_subclass__(cls, **kwargs):
         super().__init_subclass__(**kwargs)
-        assert cls._struct.startswith('HH'), \
-            f"Missing room for extra field, id and size: {cls._struct}"
         other_cls = cls._registry.setdefault(cls.extra_field_id, cls)
         assert other_cls is cls, \
             f"conflicting classes for {cls.extra_field_id!r}: {other_cls} vs {cls}"
 
 
+def _parse_extra_fields(data: bytes) -> dict[ExtraFieldId | int, _ExtraField | bytes]:
+    # A field is a header with type (2 bytes), length (2 bytes) and the
+    # actual data ({length} bytes). Parsing the extra field is delegated
+    # to the concrete _ExtraField class for {type} (or left as bytes if
+    # no concrete class exists).
+    buffer = io.BytesIO(data)
+    extra_fields = {}
+    while buffer.tell() < len(data):
+        id_, size = struct.unpack('<HH', buffer.read(4))
+        if buffer.tell() + size > len(data):
+            raise ValueError(
+                f"invalid extra field header, expected {size} bytes, but only {len(data) - size} bytes remaining")
+        extra_field = buffer.read(size)
+        try:
+            id_ = ExtraFieldId(id_)
+            ExtraField = _ExtraField._registry[id_]
+        except (KeyError, ValueError):
+            extra_fields[id_] = extra_field
+        else:
+            extra_fields[id_] = ExtraField.unpack(extra_field)
+    return extra_fields
+
+
+def _serialize_extra_fields(dico: dict[ExtraFieldId | int, _ExtraField | bytes]) -> bytes:
+    out = []
+    for id_, item in dico.items():
+        match item:
+            case _ExtraField():
+                data = item.pack()
+            case bytes():
+                data = item
+            case e:
+                raise TypeError(e)
+        out.append(struct.pack('<HH', id_, len(data)))
+        out.append(data)
+    return b''.join(out)
+
+
 @dataclasses.dataclass
 class _Zip64(_ExtraField):
     extra_field_id = ExtraFieldId.ZIP64  # noqa: RUF045
-    _struct = 'HHQQQI'
+    _struct = '<QQQI'
 
     original_size: int
     compressed_size: int
-    relative_header_offset: int
-    disk_start: int
+    offset: int
+    disk_no: int
 
 
-def write(attachments):
-    pos = 0
+@dataclasses.dataclass
+class DataDescriptor:
+    _struct = '<4sIII'
+    _struct_64 = '<4sIQQ'
+
+    signature = b'PK\7\x08'  # noqa: RUF045
+    crc32: int
+    compressed_size: int
+    uncompressed_size: int
+
+    def pack(self, zip64=None):
+        if zip64 is None:
+            zip64 = self.uncompressed_size > 0xFF_FF_FF_FF
+        return struct.pack(self._struct_64 if zip64 else self._struct,
+            self.signature,
+            self.crc32,
+            self.compressed_size,
+            self.uncompressed_size,
+        )
+
+    @classmethod
+    def unpack(cls, data, zip64=False):
+        dd_struct = cls._struct_64 if zip64 else cls._struct
+        if len(data) == struct.calcsize(dd_struct) - 4:
+            data = cls.signature + data
+        sign, crc32, csize, usize = struct.unpack(dd_struct, data)
+        if sign != cls.signature:
+            raise ValueError(
+                f"invalid data descriptor, exptected {cls.signature!r}, got {sign}")
+        return cls(crc32, csize, usize)
+
+
+@dataclasses.dataclass
+class LocalFileHeader:
+    _struct = '<4sHHHHHIIIHH'
+    _length = struct.calcsize(_struct)
+
+    signature = b'PK\3\4'  # noqa: RUF045
+    version: int
+    flags: Flags
+    compression: CompressionMethod
+    modification: datetime.datetime
+    crc32: int
+    compressed_size: int
+    uncompressed_size: int
+    filename: bytes
+    extra_fields: dict[ExtraFieldId | int, _ExtraField | bytes]
+
+    def pack(self):
+        extra_fields = _serialize_extra_fields(self.extra_fields)
+        return struct.pack(self._struct,
+            self.signature,
+            self.version,
+            self.flags.pack(),
+            self.compression,
+            *format_time_date(self.modification),
+            self.crc32,
+            self.compressed_size,
+            self.uncompressed_size,
+            len(self.filename),
+            len(extra_fields),
+        ) + self.filename + extra_fields
+
+    @classmethod
+    def unpack(cls, file_header):
+        buffer = io.BytesIO(file_header)
+        (
+            signature,
+            version,
+            flags,
+            compression,
+            modtime,
+            moddate,
+            crc32,
+            compressed_size,
+            uncompressed_size,
+            filename_len,
+            extra_fields_len,
+        ) = struct.unpack(cls._struct, buffer.read(cls._length))
+
+        if signature != cls.signature:
+            raise ValueError(
+                f"invalid file header, expected {cls.signature}, got {signature}")
+        if len(file_header) != (cls._length + filename_len + extra_fields_len):
+            raise ValueError(
+                f"invalid file header, expected {cls._length+filename_len+extra_fields_len=} bytes where cls._length=struct.calcsize({cls._struct})={cls._length} {filename_len=} {extra_fields_len=}, got {len(file_header)=} bytes")
+
+        return cls(
+            version=version,
+            flags=Flags.unpack(flags),
+            compression=CompressionMethod(compression),
+            modification=parse_time_date(moddate, modtime),
+            crc32=crc32,
+            compressed_size=compressed_size,
+            uncompressed_size=uncompressed_size,
+            filename=buffer.read(filename_len),
+            extra_fields=_parse_extra_fields(buffer.read(extra_fields_len)),
+        )
+
+
+@dataclasses.dataclass
+class CentralDirectoryFileHeader:
+    _struct = '<4sBBHHHHHIIIHHHHHII'
+    _length = struct.calcsize(_struct)
+
+    signature = b'PK\1\2'  # noqa: RUF045
+    version_os: VersionOS
+    version_zip: Version
+    version_needed: Version
+    flags: Flags
+    compression: CompressionMethod
+    modification: datetime.datetime
+    crc32: int
+    compressed_size: int
+    uncompressed_size: int
+    disk_no: int
+    internal_attribute: int
+    external_attribute: int
+    local_header_offset: int
+    filename: bytes
+    extra_fields: dict['ExtraFieldId | int', '_ExtraField | bytes']
+    comment: bytes
+
+    def pack(self):
+        extra_fields = _serialize_extra_fields(self.extra_fields)
+        return struct.pack(self._struct,
+            self.signature,
+            self.version_os,
+            self.version_zip,
+            self.version_needed,
+            self.flags.pack(),
+            self.compression,
+            *format_time_date(self.modification),
+            self.crc32,
+            self.compressed_size,
+            self.uncompressed_size,
+            len(self.filename),
+            len(extra_fields),
+            len(self.comment),
+            self.disk_no,
+            self.internal_attribute,
+            self.external_attribute,
+            self.local_header_offset,
+        ) + self.filename + extra_fields + self.comment
+
+    @classmethod
+    def unpack(cls, cd_file_header):
+        buffer = io.BytesIO(cd_file_header)
+        (
+            signature,
+            version_os,
+            version_zip,
+            version_needed,
+            flags,
+            compression,
+            modtime,
+            moddate,
+            crc32,
+            compressed_size,
+            uncompressed_size,
+            filename_len,
+            extra_fields_len,
+            comment_len,
+            disk_no,
+            internal_attribute,
+            external_attribute,
+            local_header_offset,
+        ) = struct.unpack(cls._struct, buffer.read(cls._length))
+
+        if signature != cls.signature:
+            raise ValueError(
+                f"invalid file header, expected {cls.signature}, got {signature}")
+        if len(cd_file_header) != (cls._length + filename_len + extra_fields_len + comment_len):
+            raise ValueError(
+                f"invalid file header, expected {cls._length+filename_len+extra_fields_len+comment_len=} bytes where cls._length=struct.calcsize({cls._struct})={cls._length} {filename_len=} {extra_fields_len=} {comment_len=}, got {len(cd_file_header)=} bytes")
+
+        return cls(
+            version_os=VersionOS(version_os),
+            version_zip=Version(version_zip),
+            version_needed=Version(version_needed),
+            flags=Flags(flags),
+            compression=CompressionMethod(compression),
+            modification=parse_time_date(modtime, moddate),
+            crc32=crc32,
+            compressed_size=compressed_size,
+            uncompressed_size=uncompressed_size,
+            disk_no=disk_no,
+            internal_attribute=internal_attribute,
+            external_attribute=external_attribute,
+            local_header_offset=local_header_offset,
+            filename=buffer.read(filename_len),
+            extra_fields=_parse_extra_fields(buffer.read(extra_fields_len)),
+            comment=buffer.read(comment_len),
+        )
+
+
+@dataclasses.dataclass
+class EndOfCentralDirectory:
+    _struct = '<4sHHHHIIH'
+    _length = struct.calcsize(_struct)
+
+    signature = b'PK\05\06'  # noqa: RUF045
+    disk_no: int
+    central_directory_disk_no: int
+    central_directory_disk_entries_count: int
+    central_directory_total_entries_count: int
+    central_directory_size: int
+    central_directory_offset: int
+    comment: bytes
+
+    @classmethod
+    def unpack(cls, eocd):
+        signature, *fields, comment_len = struct.unpack(cls._struct, eocd[:cls._length])
+        if signature != cls.signature:
+            raise ValueError(
+                f"invalid file header, expected {cls.signature}, got {signature}")
+        if len(eocd) != (cls._length + comment_len):
+            raise ValueError(
+                f"invalid file header, expected {cls._length+comment_len=} bytes where cls._length=struct.calcsize({cls._struct})={cls._length} {comment_len=}, got {len(eocd)=} bytes")
+        return cls(*fields, eocd[cls._length:])
+
+    def pack(self):
+        return struct.pack(self._struct,
+            self.signature,
+            self.disk_no,
+            self.central_directory_disk_no,
+            self.central_directory_disk_entries_count,
+            self.central_directory_total_entries_count,
+            self.central_directory_size,
+            self.central_directory_offset,
+            len(self.comment),
+        ) + self.comment
+
+
+@dataclasses.dataclass
+class EndOfCentralDirectory64:
+    _struct = '<4sQHHIIQQQQ'
+    _length = struct.calcsize(_struct)
+    _length_header = struct.calcsize('<4sQ')
+
+    signature = b'PK\06\06'  # noqa: RUF045
+    version_os: VersionOS
+    version_needed: Version
+    disk_no: int
+    central_directory_disk_no: int
+    central_directory_disk_entries_count: int
+    central_directory_total_entries_count: int
+    central_directory_size: int
+    central_directory_offset: int
+    comment: bytes
+
+    @classmethod
+    def unpack(cls, eocd):
+        signature, size, *fields = struct.unpack(cls._struct, eocd[:cls._length])
+        if signature != cls.signature:
+            raise ValueError(
+                f"invalid file header, expected {cls.signature}, got {signature}")
+        comment = eocd[cls._length:cls._length + size - cls._length_header]
+        return cls(*fields, comment)
+
+    def pack(self):
+        return struct.pack(self._struct,
+            self.signature,
+            self._length + len(self.comment) - self._length_header,
+            self.version_os,
+            self.version_needed,
+            self.disk_no,
+            self.central_directory_disk_no,
+            self.central_directory_disk_entries_count,
+            self.central_directory_total_entries_count,
+            self.central_directory_size,
+            self.central_directory_offset,
+        ) + self.comment
+
+
+@dataclasses.dataclass
+class EndOfCentralDirectoryLocator:
+    _struct = '<4sIQI'
+    _length = struct.calcsize(_struct)
+
+    signature = b'PK\6\7'
+    central_directory64_disk_no: int
+    central_directory64_offset: int
+    total_disk_count: int
+
+    def unpack(...):
+        ...
+
+    def pack(...):
+        ...
+
+
+class _DirectoryItem:
+    def __init__(self, attachment, offset):
+        self.attachment = attachment
+        self.offset = offset
+        self.local_file_header = None
+        self.data_descriptor = None
+
+    def __iter__(self):
+        return iter((
+            self.attachment,
+            self.offset,
+            self.local_file_header,
+            self.data_descriptor,
+        ))
+
+
+def write(attachments, folders: dict[int, str]):
+    directory: list[_DirectoryItem] = []
+    offset = 0
 
     def send(chunk):
-        nonlocal pos
-        pos += len(chunk)
+        nonlocal offset
+        offset += len(chunk)
         return chunk
 
     for att in attachments:
+        directory.append(_DirectoryItem(att, offset))
         att_path = Path(config.filestore(att.env.cr.dbname)).joinpath(att.store_fname)
 
         if att.file_size <= 1500:  # Maximum Transmission Unit (MTU)
             # The file fits in a single IP packet, send it right away.
             content = att_path.read_bytes()
-            yield send(ZipLocalFileHeader(
-                version=20,
+            directory[-1].local_file_header = LocalFileHeader(
+                version=Version.DEFAULT,
                 flags=(),
                 compression=CompressionMethod.NO_COMPRESSION,
                 modification=att.write_date,
                 crc32=zlib.crc32(content, 0),
                 compressed_size=len(content),
                 uncompressed_size=len(content),
-                filename=att.name,
+                filename=folders.get(att.id, f'/{att.name}').encode(),
                 extra_fields={},
-            ).pack())
+            )
+            yield send(directory[-1].local_file_header.pack())
             yield send(content)
             continue
 
@@ -284,31 +592,31 @@ def write(attachments):
         )
         extra_fields = {}
 
-        need_zip64 = att.file_size > 0xFF_FF_FF_FF
+        need_zip64 = att.file_size > MAX_INT32
         if need_zip64:
             extra_fields[ExtraFieldId.ZIP64] = _Zip64(
-                original_size=0,
-                compressed_size=0,
-                relative_header_offset=0,
-                disk_start=0,
+                original_size=0,  # found in data descriptor
+                compressed_size=0,  # found in data descriptor
+                offset=directory[-1].offset,
+                disk_no=0,
             )
 
-        local_file_header = ZipLocalFileHeader(
-            version=45 if need_zip64 else 20,
-            flags=ZipFlags(
+        directory[-1].local_file_header = LocalFileHeader(
+            version=Version.ZIP64 if need_zip64 else Version.DEFAULT,
+            flags=Flags(
                 data_descriptor=True,
             ),
             compression=compression,
             modification=att.write_date,
-            crc32=0,
-            compressed_size=0,
-            uncompressed_size=0,
-            filename=att.name,
+            crc32=0,  # found in data descriptor
+            compressed_size=0,  # found in data descriptor
+            uncompressed_size=0,  # found in data descriptor
+            filename=att.name.encode(),
             extra_fields=extra_fields,
         )
-        yield send(local_file_header.pack())
+        yield send(directory[-1].local_file_header.pack())
 
-        crc32 = 0
+        crc32 = 0xdebb20e3  # magic number, from zip spec
         if compression:
             compress = zlib.compressobj(wbits=-15)
             compressed_size = 0
@@ -321,20 +629,48 @@ def write(attachments):
                     compressed_size += len(chunk)
                 yield send(chunk)
 
-        if compression:
-            yield send(ZipDataDescriptor(
-                crc32,
-                compressed_size,
-                att.file_size,
-            ).pack(zip64=need_zip64))
-            del compress, compressed_size
-        else:
-            yield send(ZipDataDescriptor(
-                crc32,
-                att.file_size,
-                att.file_size,
-            ).pack(zip64=need_zip64))
+        directory[-1].data_descriptor = DataDescriptor(
+            crc32,
+            compressed_size if compression else att.file_size,
+            att.file_size,
+        )
+        yield send(directory[-1].data_descriptor.pack(zip64=need_zip64))
 
+    # Central directory
+    pos_central_directory = offset
+    for attachment, offset, local_file_header, data_descriptor in directory:
+        crc32 = (data_descriptor or local_file_header).crc32
+        compressed_size = (data_descriptor or local_file_header).compressed_size
+        uncompressed_size = (data_descriptor or local_file_header).uncompressed_size
+        zip64 = local_file_header.extra_fields.get(ExtraFieldId.ZIP64)
+        if zip64:
+            zip64.original_size = uncompressed_size
+            zip64.compressed_size = compressed_size
 
-    # TODO: central directory
-    ...
+        yield send(CentralDirectoryFileHeader(
+            version_os=VersionOS.UNIX,  # because we use unix permissions for external_attributes
+            version=Version.UNICODE,
+            version_needed=local_file_header.version,
+            flags=local_file_header.flags,
+            compression=local_file_header.compression,
+            modification=local_file_header.modification,
+            crc32=(data_descriptor or local_file_header).crc32,
+            compressed_size=MAX_INT32 if zip64 else compressed_size,
+            uncompressed_size=MAX_INT32 if zip64 else uncompressed_size,
+            disk_no=0xFF_FF if zip64 else 0,
+            internal_attribute=InternalAttribute(
+                text=bool(compression),  # we only compress text files
+                control_field_records_precede_logical_records=False,  # don't know what it is
+            ),
+            external_attribute=0,
+            local_header_offset=MAX_INT32 if need_zip64 else offset,
+            filename=local_file_header.filename,
+            extra_fields=local_file_header.extra_fields,
+            comment=b'',
+        ).pack())
+
+    # End of central directory 64
+    # End of central directory locator
+    # End of central directory
+    pos_end_of_central_directory = offset
+    yield ...
