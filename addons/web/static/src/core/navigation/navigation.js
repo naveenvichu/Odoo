@@ -280,6 +280,128 @@ export class Navigator {
             removeHotkey();
         }
         this._hotkeyRemoves = [];
+<<<<<<< dc08a170846dc4f7bacbd28d537d5fcd8b9f82f6
+||||||| e771670cd118d4b98416726c086734811464aa33
+
+        if (this._options.focusInitialElementOnDisabled()) {
+            throttledFocus.cancel();
+            throttledFocus(this._initialFocusElement);
+        }
+
+        this._enabled = false;
+    }
+
+    /**
+     * @private
+     */
+    _update() {
+        if (!this.containerRef.el) {
+            return;
+        }
+        const oldActiveItem = this.activeItem;
+        const oldItemsLength = this.items.length;
+
+        const elements = [...this.containerRef.el.querySelectorAll(this._options.itemsSelector)];
+        if (this.items.length > elements.length) {
+            this.items.splice(elements.length - this.items.length);
+        }
+
+        for (let i = 0; i < elements.length; i++) {
+            const navItem = new NavigationItem({
+                index: i,
+                el: elements[i],
+                options: this._options,
+                navigator: this,
+            });
+
+            if (i >= this.items.length) {
+                this.items.push(navItem);
+            } else {
+                this.items[i] = navItem;
+            }
+        }
+
+        // Focus last item if some where removed
+        if (oldItemsLength != this.items.length && this.activeItemIndex >= this.items.length) {
+            this.items.at(-1)?.setActive();
+        }
+        // Focus closest item if the current active item has changed/was removed
+        else if (
+            this.activeItemIndex < this.items.length &&
+            oldActiveItem !== this.items[this.activeItemIndex]
+        ) {
+            const index = elements.indexOf(oldActiveItem?.el);
+            if (index < 0) {
+                this.items[this.activeItemIndex]?.setActive();
+            } else {
+                // set the new active item's index
+                this.activeItemIndex = index;
+                this.activeItem = this.items[this.activeItemIndex];
+            }
+        }
+=======
+
+        if (this._options.focusInitialElementOnDisabled()) {
+            throttledFocus.cancel();
+            throttledFocus(this._initialFocusElement);
+        }
+
+        this._enabled = false;
+    }
+
+    /**
+     * @private
+     */
+    _update() {
+        if (!this.containerRef.el) {
+            return;
+        }
+        const oldActiveItem = this.activeItem;
+        const oldItemsLength = this.items.length;
+
+        const elements = [...this.containerRef.el.querySelectorAll(this._options.itemsSelector)];
+        if (this.items.length > elements.length) {
+            this.items.splice(elements.length - this.items.length);
+        }
+
+        for (let i = 0; i < elements.length; i++) {
+            const navItem = new NavigationItem({
+                index: i,
+                el: elements[i],
+                options: this._options,
+                navigator: this,
+            });
+
+            if (i >= this.items.length) {
+                this.items.push(navItem);
+            } else {
+                this.items[i] = navItem;
+            }
+        }
+
+        const focusedIndex = this.items.findIndex((item) => item.el === document.activeElement);
+
+        // Focus last item if some where removed
+        if (oldItemsLength != this.items.length && this.activeItemIndex >= this.items.length) {
+            this.items.at(-1)?.setActive();
+        }
+        // Focus closest item if the current active item has changed/was removed
+        else if (
+            this.activeItemIndex < this.items.length &&
+            oldActiveItem !== this.items[this.activeItemIndex]
+        ) {
+            const index = elements.indexOf(oldActiveItem?.el);
+            if (index < 0) {
+                this.items[this.activeItemIndex]?.setActive();
+            } else {
+                // set the new active item's index
+                this.activeItemIndex = index;
+                this.activeItem = this.items[this.activeItemIndex];
+            }
+        } else if (focusedIndex >= 0) {
+            this.items[focusedIndex].setActive();
+        }
+>>>>>>> cd5876f64a17fc2e902b6f8f8d38c0bfc6fe39c2
     }
 
     /**
