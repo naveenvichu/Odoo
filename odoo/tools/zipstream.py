@@ -446,7 +446,7 @@ class EndOfCentralDirectory:
     _struct = '<4sHHHHIIH'
     _length = struct.calcsize(_struct)
 
-    signature = b'PK\05\06'  # noqa: RUF045
+    signature = b'PK\5\6'  # noqa: RUF045
     disk_no: int
     central_directory_disk_no: int
     central_directory_disk_entries_count: int
@@ -485,7 +485,7 @@ class EndOfCentralDirectory64:
     _length = struct.calcsize(_struct)
     _length_header = struct.calcsize('<4sQ')
 
-    signature = b'PK\06\06'  # noqa: RUF045
+    signature = b'PK\6\6'  # noqa: RUF045
     version_os: VersionOS
     version_needed: Version
     disk_no: int
