@@ -144,15 +144,25 @@ class SaleOrder(models.Model):
         :rtype: dict
         """
         items_payload = []
-        for gelato_line in self.order_line.filtered(lambda l: l.product_id.gelato_product_uid):
+        for line in self.order_line:
+            if not line.product_id.gelato_product_uid:
+                continue
+
+            variant_images = line.product_id.gelato_variant_image_placement.filtered(
+                lambda line_: line_.ir_attachment_id.image_src is not False
+            )
+            template_images = line.product_id.product_tmpl_id.gelato_image_ids
+            if image_names := variant_images.mapped('display_name'):  # Avoid duplicates.
+                template_images = template_images.filtered(
+                    lambda line_: line_.name not in image_names
+                )
+            placement_images = variant_images | template_images
+
             item_data = {
-                'itemReferenceId': gelato_line.product_id.id,
-                'productUid': gelato_line.product_id.gelato_product_uid,
-                'files': [
-                    image._gelato_prepare_file_payload()
-                    for image in gelato_line.product_id.product_tmpl_id.gelato_image_ids
-                ],
-                'quantity': int(gelato_line.product_uom_qty),
+                'itemReferenceId': line.product_id.id,
+                'productUid': line.product_id.gelato_product_uid,
+                'files': [image._gelato_prepare_file_payload() for image in placement_images],
+                'quantity': int(line.product_uom_qty),
             }
             items_payload.append(item_data)
         return items_payload
