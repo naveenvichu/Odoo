@@ -38,6 +38,18 @@ export default class OrderPaymentValidation {
     }
 
     get nextPage() {
+        if (this.pos.config.set_tip_after_payment && !this.order.is_tipped) {
+            const mainPayment = this.order.payment_ids[0];
+            if (mainPayment?.canBeAdjusted()) {
+                return {
+                    page: "TipScreen",
+                    params: {
+                        orderUuid: this.order.uuid,
+                    },
+                };
+            }
+        }
+
         if (
             this.pos.config.iface_print_auto &&
             this.pos.config.iface_print_skip_screen &&
@@ -85,11 +97,13 @@ export default class OrderPaymentValidation {
 
     async shouldHideValidationBehindFeedbackScreen() {
         const nextPage = this.nextPage;
+        const waitForFn = async () => {
+            await this.finalizeValidation();
+        };
         if (nextPage.page === "FeedbackScreen") {
-            const waitForFn = async () => {
-                await this.finalizeValidation();
-            };
             nextPage.params.waitFor = waitForFn();
+        } else if (nextPage.page === "TipScreen" && !this.pos.config.module_pos_restaurant) {
+            nextPage.params.finalizeValidation = waitForFn;
         } else {
             try {
                 this.pos.env.services.ui.block();
