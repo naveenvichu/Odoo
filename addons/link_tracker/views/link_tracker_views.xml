@@ -26,6 +26,10 @@
             <field name="model">link.tracker</field>
             <field name="arch" type="xml">
                 <form string="Website Link" duplicate="0">
+                    <header>
+                        <button name="action_download_qrcode" type="object" string="Download QR Code" class="btn-secondary"
+                            invisible="not id"/>
+                    </header>
                     <sheet>
                         <div class="oe_button_box" name="button_box">
                             <button type="object" icon="fa-sign-out" name="action_visit_page"
