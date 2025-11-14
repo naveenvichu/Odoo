@@ -38,13 +38,45 @@ class HrLeaveGenerateMultiWizard(models.TransientModel):
     company_id = fields.Many2one('res.company', default=lambda self: self.env.company, required=True)
     department_id = fields.Many2one('hr.department')
     category_id = fields.Many2one('hr.employee.category', string='Employee Tag')
-    date_from = fields.Date('Start Date', required=True)
-    date_to = fields.Date('End Date', required=True)
+    date_from = fields.Date('Start Date', required=True, default=lambda self: fields.Date.today())
+    date_to = fields.Date('End Date', required=True, default=lambda self: fields.Date.today())
+    hour_from = fields.Float(string='Hour from', compute='_compute_hour_from_to', readonly=False, store=True)
+    hour_to = fields.Float(string='Hour to', compute='_compute_hour_from_to', readonly=False, store=True)
+    request_unit_hours = fields.Boolean('Specific Time', compute='_compute_request_unit_hours')
+    request_unit_half = fields.Boolean('Half-Day', compute='_compute_request_unit_half')
+    date_from_period = fields.Selection([
+        ('am', 'Morning'), ('pm', 'Afternoon')],
+        string="Date Period Start", default='am')
+    date_to_period = fields.Selection([
+        ('am', 'Morning'), ('pm', 'Afternoon')],
+        string="Date Period End", default='pm')
+
+    @api.depends('employee_ids', 'date_from', 'date_to', 'request_unit_hours')
+    def _compute_hour_from_to(self):
+        self.ensure_one()
+        company_calendar = self.env.company.resource_calendar_id
+        calendar = self.employee_ids.resource_calendar_id if len(self.employee_ids.resource_calendar_id) == 1 else company_calendar
+        if (not self.request_unit_hours
+                and self.date_from
+                and self.date_to
+                and calendar):
+            self.hour_from, _ = calendar._get_hours_for_date(self.date_from)
+            _, self.hour_to = calendar._get_hours_for_date(self.date_to)
+
+    @api.depends('holiday_status_id')
+    def _compute_request_unit_half(self):
+        self.ensure_one()
+        self.request_unit_half = self.holiday_status_id.request_unit == 'half_day'
+
+    @api.depends('holiday_status_id')
+    def _compute_request_unit_hours(self):
+        self.ensure_one()
+        self.request_unit_hours = self.holiday_status_id.request_unit == 'hour'
 
     def _get_employees_from_allocation_mode(self):
         self.ensure_one()
         if self.allocation_mode == 'employee':
-            employees = self.employee_ids
+            employees = self.employee_ids or self.env['hr.employee'].search(self._get_employee_domain())
         elif self.allocation_mode == 'category':
             employees = self.category_id.employee_ids.filtered(lambda e: e.company_id in self.env.companies)
         elif self.allocation_mode == 'company':
@@ -57,17 +89,29 @@ class HrLeaveGenerateMultiWizard(models.TransientModel):
         self.ensure_one()
         work_days_data = employees.sudo()._get_work_days_data_batch(date_from_tz, date_to_tz)
         validated = self.env.user.has_group('hr_holidays.group_hr_holidays_user') or self.holiday_status_id.leave_validation_type == 'no_validation'
-        return [{
-            'name': self.name,
-            'holiday_status_id': self.holiday_status_id.id,
-            'date_from': date_from_tz,
-            'date_to': date_to_tz,
-            'request_date_from': self.date_from,
-            'request_date_to': self.date_to,
-            'number_of_days': work_days_data[employee.id]['days'],
-            'employee_id': employee.id,
-            'state': 'validate' if validated else 'confirm',
-        } for employee in employees if work_days_data[employee.id]['days']]
+        values = []
+        for employee in employees:
+            if work_days_data[employee.id]['days']:
+                employee_values = {
+                    'name': self.name,
+                    'holiday_status_id': self.holiday_status_id.id,
+                    'date_from': date_from_tz,
+                    'date_to': date_to_tz,
+                    'request_date_from': self.date_from,
+                    'request_date_to': self.date_to,
+                    'number_of_days': work_days_data[employee.id]['days'],
+                    'employee_id': employee.id,
+                    'state': 'validate' if validated else 'confirm',
+                }
+                if self.request_unit_hours:
+                    employee_values['request_hour_from'] = self.hour_from
+                    employee_values['request_hour_to'] = self.hour_to
+                    employee_values['number_of_hours'] = work_days_data[employee.id]['hours']
+                if self.request_unit_half:
+                    employee_values['request_date_from_period'] = self.date_from_period
+                    employee_values['request_date_to_period'] = self.date_to_period
+                values.append(employee_values)
+        return values
 
     def action_generate_time_off(self):
         self.ensure_one()
@@ -91,7 +135,7 @@ class HrLeaveGenerateMultiWizard(models.TransientModel):
             # YTI: More complex use cases could be managed later
             invalid_time_off = conflicting_leaves.filtered(lambda leave: leave.leave_type_request_unit == 'hour')
             if invalid_time_off:
-                raise UserError(self.env_('Automatic time off spliting during batch generation is not managed for ovelapping time off declared in hours. Conflicting time off:\n%s', '\n'.join(f"- {l.display_name}" for l in invalid_time_off)))
+                raise UserError(self.env._('Automatic time off spliting during batch generation is not managed for ovelapping time off declared in hours. Conflicting time off:\n%s', '\n'.join(f"- {l.display_name}" for l in invalid_time_off)))
             one_day_leaves = conflicting_leaves.filtered(lambda leave: leave.request_date_from == leave.request_date_to)
             one_day_leaves.action_refuse()
             (conflicting_leaves - one_day_leaves)._split_leaves(self.date_from, self.date_to + timedelta(days=1))
