@@ -32,12 +32,6 @@ class HrVersion(models.Model):
         address = self.env.company.partner_id.address_get(['default'])
         return address['default'] if address else False
 
-    def _default_salary_structure(self):
-        return (
-                self.env['hr.payroll.structure.type'].sudo().search([('country_id', '=', self.env.company.country_id.id)], limit=1)
-                or self.env['hr.payroll.structure.type'].sudo().search([('country_id', '=', False)], limit=1)
-        )
-
     company_id = fields.Many2one('res.company', compute='_compute_company_id', readonly=False,
                                  store=True, default=lambda self: self.env.company, tracking=True)
     employee_id = fields.Many2one(
@@ -519,24 +513,6 @@ class HrVersion(models.Model):
         if not user_employee.department_id:
             return [('id', 'in', user_employee.ids)]
         return [('department_id', 'child_of', user_employee.department_id.ids)]
-
-    @api.depends('company_id')
-    def _compute_structure_type_id(self):
-
-        default_structure_by_country = {}
-
-        def _default_salary_structure(country_id):
-            default_structure = default_structure_by_country.get(country_id)
-            if default_structure is None:
-                default_structure = default_structure_by_country[country_id] = (
-                    self.env['hr.payroll.structure.type'].search([('country_id', '=', country_id)], limit=1)
-                    or self.env['hr.payroll.structure.type'].search([('country_id', '=', False)], limit=1)
-                )
-            return default_structure
-
-        for version in self:
-            if not version.structure_type_id or (version.structure_type_id.country_id and version.structure_type_id.country_id != version.company_id.country_id):
-                version.structure_type_id = _default_salary_structure(version.company_id.country_id.id)
 
     @api.depends('distance_home_work', 'distance_home_work_unit')
     def _compute_km_home_work(self):
