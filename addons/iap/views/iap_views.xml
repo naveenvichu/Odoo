@@ -12,14 +12,15 @@
                 </header>
                 <sheet>
                     <div class="oe_title">
-                        <label for="name" class="oe_form_label"/>
                         <h1>
-                            <field name="name" placeholder="Account Name"/>
+                            <field name="name" placeholder="Account Name" class="oe_inline"/>
+                            <span class="text-bg-danger" style="padding: 5px 10px; border-radius: 5px; font-size: 0.4em; margin-left: 10px;" invisible="balance &lt;= 0">
+                                <field name="balance" class="oe_inline"/>
+                            </span>
+                            <span class="text-bg-success" style="padding: 5px 10px; border-radius: 5px; font-size: 0.4em; margin-left: 10px;" invisible="balance &gt; 0">
+                                <field name="balance" class="oe_inline"/>
+                            </span>
                         </h1>
-                    </div>
-                    <div>
-                        <label for="balance" class="oe_inline"/>
-                        <field name="balance" class="ms-4"/>
                     </div>
                     <div>
                         <field name="service_price_description" class="text-muted"/>
@@ -42,11 +43,11 @@
                                    context="{'list_view_ref': 'iap.view_iap_users_tree'}"
                             />
                         </group>
+                        <group/>
                         <group name="autorefill" string="Auto-Refill">
-                            <field name="auto_refill"/>
-                            <field name="auto_refill_threshold" readonly="not auto_refill"/>
-                            <field name="auto_refill_pack_id" string="Buy" readonly="not auto_refill" options="{'no_open': True, 'no_create': True}"/>
-                            <button name="action_manage_payment_method" colspan="2" class="oe_link" type="object" string="Manage your auto-refill payment method" readonly="not auto_refill"/>
+                            <field name="auto_refill_threshold"/>
+                            <field name="auto_refill_pack_id" string="Buy" readonly="auto_refill_threshold == 0" options="{'no_open': True, 'no_create': True}"/>
+                            <button name="action_manage_payment_method" colspan="2" class="oe_link" type="object" string="Manage your auto-refill payment method" readonly="auto_refill_threshold == 0"/>
                         </group>
                     </group>
                 </sheet>

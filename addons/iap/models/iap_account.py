@@ -18,6 +18,7 @@ from odoo import Command
 _logger = logging.getLogger(__name__)
 
 DEFAULT_ENDPOINT = 'https://iap.odoo.com'
+DEFAULT_INTERNAL_ENDPOINT = 'https://www.odoo.com'
 
 
 class IapAccount(models.Model):
@@ -46,8 +47,7 @@ class IapAccount(models.Model):
     state = fields.Selection([('banned', 'Banned'), ('registered', "Registered"), ('unregistered', "Unregistered")], readonly=True)
 
     # Auto-refill
-    auto_refill = fields.Boolean("Auto-refill", default=False)
-    auto_refill_threshold = fields.Float("Auto-refill Threshold", default=10.0)
+    auto_refill_threshold = fields.Float("Auto-refill Threshold", default=0.0)
     auto_refill_pack_id = fields.Many2one('iap.service.pack', string="Auto-refill Pack")
 
     @api.constrains('warning_threshold', 'warning_user_ids')
@@ -263,7 +263,10 @@ class IapAccount(models.Model):
     def action_manage_payment_method(self):
         return {
             "type": "ir.actions.act_url",
-            "url": "https://google.com"
+            "url": self.env['ir.config_parameter'].sudo().get_str("iap.internal_endpoint", DEFAULT_INTERNAL_ENDPOINT) + "/my/payment_method?%s" % werkzeug.urls.url_encode({
+                "iap_account_token": self.sudo().account_token,
+                "iap_service_pack_id": self.auto_refill_pack_id.iap_service_pack_identifier,
+            }),
         }
 
     @api.model

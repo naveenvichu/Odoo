@@ -9,10 +9,10 @@ class IAPServicePack(models.Model):
     display_name = fields.Char(compute='_compute_display_name')
     credit = fields.Float(required=True, readonly=True)
     price = fields.Float(string='Sales Price (EUR)', required=True, readonly=True)
-    service_id = fields.Many2one('iap.service', required=True, readonly=True)
+    service_id = fields.Many2one('iap.service', required=True, readonly=True, index=True)
     iap_service_pack_identifier = fields.Integer(required=True, readonly=True)
 
-    _unique_iap_service_pack_identifier= models.Constraint(
+    _unique_iap_service_pack_identifier = models.Constraint(
         'UNIQUE(iap_service_pack_identifier)',
         'Only one service pack can exist with a specific iap_service_pack_identifier',
     )
