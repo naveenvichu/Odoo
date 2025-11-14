@@ -80,7 +80,12 @@ safe_attrs = defs.safe_attrs | frozenset(
      'data-ai-field', 'data-ai-record-id',
      'data-heading-link-id',
      'data-mimetype-before-conversion',
+<<<<<<< bf0e135d55136dd6f263d281a09b7f4d08d7fc5b
      'data-language-id', 'data-syntax-highlighting-value'
+||||||| 1478cbcfbf8d1e0184fce6236c5201ba4b59a159
+=======
+     'data-bs-toggle',  # support nav-tabs
+>>>>>>> 5c93eb0c7cafcf20fff8071adb2fd14c77a0449e
      ])
 SANITIZE_TAGS = {
     # allow new semantic HTML5 tags
