@@ -33,6 +33,7 @@ Then it can be made specific at the product level.
         'data/ir_cron_data.xml',
 
         # Report
+        'report/return_reason_report.xml',
         'report/return_slip_report.xml',
     ],
     'demo': [
