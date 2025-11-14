@@ -767,3 +767,17 @@ class TestUi(odoo.tests.HttpCase):
 
     def test_website_edit_megamenu_visibility(self):
         self.start_tour("/", 'edit_megamenu_visibility', login='admin')
+
+    def test_background_color_gradient_precedence(self):
+        # Set CC1 to use a gradient, select it for the header
+        # Then select another gradient from header's background color
+        self.env['web_editor.assets'].make_scss_customization(
+            '/website/static/src/scss/options/user_values.scss',
+            {
+                'o-cc1-bg-gradient': 'linear-gradient(135deg, rgb(255, 204, 51) 0%, rgb(226, 51, 255) 100%)',
+                'o-cc1-bg': 'null',
+                'menu': '1',
+                'menu-gradient': 'linear-gradient(135deg, rgb(102, 153, 255) 0%, rgb(255, 51, 102) 100%)',
+            },
+        )
+        self.start_tour('/', 'background_color_gradient_precedence', login='admin')
