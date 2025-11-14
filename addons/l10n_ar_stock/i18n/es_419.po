@@ -109,6 +109,11 @@ msgid "<strong>Customer: </strong>"
 msgstr "<strong>Cliente: </strong>"
 
 #. module: l10n_ar_stock
+#: model_terms:ir.ui.view,arch_db:l10n_ar_stock.custom_header
+msgid "<strong>DOCUMENT NOT VALID AS AN INVOICE</strong>"
+msgstr "<strong>DOCUMENTO NO VALIDO COMO FACTURA</strong>"
+
+#. module: l10n_ar_stock
 #: model_terms:ir.ui.view,arch_db:l10n_ar_stock.report_delivery_document
 msgid "<strong>VAT Cond: </strong>"
 msgstr "<strong>Cond. IVA: </strong>"
