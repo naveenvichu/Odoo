@@ -696,12 +696,30 @@ export class SelectionPlugin extends Plugin {
         range.setStart(selection.startContainer, selection.startOffset);
         range.setEnd(selection.endContainer, selection.endOffset);
 
-        const firstLeafNode = firstLeaf(node);
-        const lastLeafNode = lastLeaf(node);
+        // Find first/last meaningful TEXT_NODE inside `node`.
+        let firstTextNode = null;
+        let lastTextNode = null;
+        const walker = this.document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+            const currentNode = walker.currentNode;
+            const text = currentNode.textContent;
+            if (text) {
+                if (!firstTextNode) {
+                    firstTextNode = currentNode;
+                }
+                lastTextNode = currentNode;
+            }
+        }
+
+        // If there are no text nodes (purely decorative / non-selectable
+        // children), fall back to the previous leaf-based behaviour.
+        const firstLeafNode = firstTextNode || firstLeaf(node);
+        const lastLeafNode = lastTextNode || lastLeaf(node);
+
         return (
             // Custom rules
             this.getResource("fully_selected_node_predicates").some((cb) => cb(node, selection)) ||
-            // Default rule
+            // Default rule (using selectable/text leaves)
             (range.isPointInRange(firstLeafNode, 0) &&
                 range.isPointInRange(lastLeafNode, nodeSize(lastLeafNode)))
         );
@@ -999,7 +1017,10 @@ export class SelectionPlugin extends Plugin {
 
         const closestNonEditable = (node) => closestElement(node, (el) => !el.isContentEditable);
         // If selection includes a non-editable element, focusing editor will move cursor to different position.
-        if (!closestNonEditable(editableSelection.anchorNode) && !closestNonEditable(editableSelection.focusNode)) {
+        if (
+            !closestNonEditable(editableSelection.anchorNode) &&
+            !closestNonEditable(editableSelection.focusNode)
+        ) {
             // Manualy focusing the editable is necessary to avoid some non-deterministic error in the HOOT unit tests.
             this.editable.focus({ preventScroll: true });
         }
