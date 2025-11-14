@@ -4,6 +4,7 @@ from urllib.parse import quote, urlencode, urlparse
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools import SQL
 from odoo.addons.l10n_tr_nilvera.lib.nilvera_client import _get_nilvera_client
 
 MOVE_TYPE_CATEGORY_MAP = {
@@ -204,21 +205,14 @@ class AccountMove(models.Model):
             if not response.get('Content'):
                 return
             journal = self._l10n_tr_get_nilvera_invoice_journal(journal_type)
-            document_uuids, document_uuids_records, document_uuids_references = self._l10n_tr_build_document_uuids_list(response)
+            document_uuids, document_uuids_count = self._l10n_tr_build_document_uuids_list(response)
             moves = self.env['account.move']
             for document_uuid in document_uuids:
                 # Skip invoices that have already been downloaded.
-                if document_uuid in document_uuids_records:
+                if document_uuid in document_uuids_count:
                     continue
-                move = document_uuids_records.get(document_uuid)
-                # If an account.move doesn't exist, create it and attach the document
-                if not move:
-                    move = self._l10n_tr_nilvera_get_invoice_from_uuid(client, journal, document_uuid, document_category, invoice_channel)
-                    self._l10n_tr_nilvera_add_pdf_to_invoice(client, move, document_uuid, document_category, invoice_channel)
-                # If account.move exists, but doesn't have a reference and its reference is found in the nilvera document references, attach the document
-                elif not move.ref and (nilvera_reference := document_uuids_references.get(document_uuid)):
-                    move.ref = nilvera_reference
-                    self._l10n_tr_nilvera_add_pdf_to_invoice(client, move, document_uuid, document_category, invoice_channel)
+                move = self._l10n_tr_nilvera_get_invoice_from_uuid(client, journal, document_uuid, document_category, invoice_channel)
+                self._l10n_tr_nilvera_add_pdf_to_invoice(client, move, document_uuid, document_category, invoice_channel)
                 moves |= move
                 self.env.cr.commit()
             journal._notify_einvoices_received(moves)
@@ -238,17 +232,13 @@ class AccountMove(models.Model):
         return None
 
     def _l10n_tr_build_document_uuids_list(self, response):
-        contents = response.get("Content", [])
-        document_uuids = [content.get("UUID") for content in contents if content.get("UUID")]
-        # Should be unique per invoice so we get the records with the invoice to use the records
-        document_uuids_records = dict(self.env["account.move"]._read_group([("l10n_tr_nilvera_uuid", "in", document_uuids)], groupby=["l10n_tr_nilvera_uuid", "id"]))
-        document_uuids_references = {
-            content["UUID"]: content["InvoiceNumber"]
-            for content in contents
-            if content.get("UUID") and content.get("InvoiceNumber")
-        }
-
-        return document_uuids, document_uuids_records, document_uuids_references
+        document_uuids = [content.get('UUID') for content in response.get('Content')]
+        document_uuids_count = dict(self.env['account.move']._read_group(
+            [('l10n_tr_nilvera_uuid', 'in', document_uuids)],
+            groupby=['l10n_tr_nilvera_uuid'],
+            aggregates=['__count'],
+        ))
+        return document_uuids, document_uuids_count
 
     def _l10n_tr_nilvera_get_invoice_from_uuid(self, client, journal, document_uuid, document_category="Purchase", invoice_channel="einvoice"):
         response = client.request(
@@ -379,3 +369,38 @@ class AccountMove(models.Model):
             ('move_type', 'in', self._l10n_tr_types_to_update_status()),
         ])
         invoices_to_update._l10n_tr_nilvera_get_submitted_document_status()
+
+    def _cron_nilvera_get_sale_pdf(self, batch_size=100):
+        """ Fetches the Nilvera generated PDFs for the sales generated on Odoo. """
+        # We fetch all invoices whose message_main_attachment_id is the same
+        # as their invoice_pdf_report_id attachment. After we add the Nilvera
+        # PDF, `_l10n_tr_nilvera_add_pdf_to_invoice` will set
+        # `message_main_attachment_id` to the Nilvera attachment, so they
+        # won't be picked up by next runs.
+        # This is a workaround to do this in stable without adding a dedicated field.
+        sql = SQL("""
+            SELECT am.id
+            FROM account_move am
+            JOIN ir_attachment ia
+              ON ia.res_model = 'account.move'
+             AND ia.res_id = am.id
+             AND ia.mimetype = 'application/pdf'
+             AND ia.res_field = 'invoice_pdf_report_file'
+           WHERE am.message_main_attachment_id = ia.id
+             AND am.l10n_tr_nilvera_send_status = 'succeed'
+             AND am.move_type = 'out_invoice'
+           LIMIT %s
+        """, batch_size)
+        move_ids = [row[0] for row in self.env.execute_query(sql)]
+        print(move_ids)
+        invoice_to_fetch_pdf = self.env['account.move'].browse(move_ids)
+        for company, invoices in invoice_to_fetch_pdf.grouped("company_id").items():
+            with _get_nilvera_client(company) as client:
+                for invoice in invoices:
+                    self._l10n_tr_nilvera_add_pdf_to_invoice(
+                        client,
+                        invoice,
+                        invoice.l10n_tr_nilvera_uuid,
+                        "Sale",
+                        "einvoice",
+                    )
