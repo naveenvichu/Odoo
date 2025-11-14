@@ -69,7 +69,14 @@ class SmsApi(SmsApiBase):  # TODO RIGR in master: rename SmsApi to SmsApiIAP, an
         if not self.env.registry.ready:  # Don't reach IAP servers during module installation
             raise exceptions.AccessError("Unavailable during module installation.")  # pylint: disable=missing-gettext
 
+<<<<<<< 3557de4232ebc307c8861379f6573d7b36cd8db6
         params['account_token'] = self.account.sudo().account_token
+||||||| a97d3c772001f4f0b9df66d28c1c8f19358898e0
+        params['account_token'] = self.account.account_token
+=======
+        params['account_token'] = self.account.account_token
+        params['dbuuid'] = self.env['ir.config_parameter'].sudo().get_param('database.uuid')
+>>>>>>> 3a021b736c3478eae72cd88a72402b1e8aae5197
         endpoint = self.env['ir.config_parameter'].sudo().get_param('sms.endpoint', self.DEFAULT_ENDPOINT)
         return iap_tools.iap_jsonrpc(endpoint + local_endpoint, params=params, timeout=timeout)
 
