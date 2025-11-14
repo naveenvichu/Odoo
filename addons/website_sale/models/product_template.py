@@ -415,8 +415,8 @@ class ProductTemplate(models.Model):
             end_date = now - relativedelta(months=batch_index * batch_size)
             start_date = end_date - relativedelta(months=batch_size)
             orders_with_product_a = self.env['sale.order'].search([
-                ('date_order', '>=', start_date),
-                ('date_order', '<', end_date),
+                ('date_order', '>', start_date),
+                ('date_order', '<=', end_date),
                 ('state', '=', 'sale'),
                 ('order_line.product_id.product_tmpl_id', '=', self.id),
             ])
