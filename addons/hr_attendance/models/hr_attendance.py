@@ -347,6 +347,10 @@ class HrAttendance(models.Model):
             ).items():
                 if not ruleset:
                     continue
+
+                if not any(rule.paid for rule in ruleset.rule_ids):
+                    continue
+
                 overtime_vals_list.extend(
                     ruleset.rule_ids._generate_overtime_vals(employee, attendances, version_map)
                 )
