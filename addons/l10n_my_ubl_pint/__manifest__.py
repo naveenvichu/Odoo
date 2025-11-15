@@ -15,6 +15,11 @@
         'views/res_partner_view.xml',
     ],
     'installable': True,
+<<<<<<< 820d4fad262d789fdaf5a8e237673e8ea4924808
     'author': 'Odoo S.A.',
+||||||| 30a23c7c28f4fd4d51d4a12dd1470a6c5503c6c2
+=======
+    'uninstall_hook': 'uninstall_hook',
+>>>>>>> 6afdc894af81ae73ce75085eed86c503f308a6a1
     'license': 'LGPL-3'
 }
