@@ -15,3 +15,15 @@ class AccountReport(models.Model):
                 button for button in options['buttons']
                 if button.get('action') != 'action_open_returns'
             ]
+
+    def _is_available_for(self, options):
+        reports = self
+        if self.env.company.country_id.code == 'IN':
+            for report in self:
+                external_id = report.get_external_id().get(report.id)
+                if (
+                    (external_id == 'l10n_in.tcs_report' and not self.env.company.l10n_in_tcs_feature)
+                    or (external_id == 'l10n_in.tds_report' and not self.env.company.l10n_in_tds_feature)
+                ):
+                    reports -= report
+        return super(AccountReport, reports)._is_available_for(options)
