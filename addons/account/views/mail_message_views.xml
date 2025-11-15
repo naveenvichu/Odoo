@@ -34,8 +34,12 @@
         </field>
         <field name="domain">[
             ('message_type', '=', 'notification'),
-            ('model', 'in', ('account.move', 'account.account', 'account.tax', 'res.partner', 'res.company')),
         ]</field>
+        <field name="context">{
+            'search_default_account_move': 1,
+            'search_default_account_account': 1,
+            'search_default_account_tax': 1,
+        }</field>
         <field name="search_view_id" ref="view_message_tree_audit_log_search"/>
     </record>
 
