@@ -9,6 +9,11 @@ export class FieldChangeReplicationPlugin extends Plugin {
     resources = {
         handleNewRecords: this.handleMutations.bind(this),
         normalize_handlers: withSequence(9000, this.normalizeHandler.bind(this)),
+        after_replication_handlers: [
+            // ({ sourceEl, targetEl }) => will be called after replication
+            // This can be used by plugin that need to replicate things from
+            // the dataset for example.
+        ],
     };
 
     setup() {
@@ -16,9 +21,7 @@ export class FieldChangeReplicationPlugin extends Plugin {
     }
 
     /**
-     * @typedef { import("./history_plugin").HistoryMutationRecord } HistoryMutationRecord
-     *
-     * @param { HistoryMutationRecord[] } records
+     * @param { import("@html_editor/core/history_plugin").HistoryMutationRecord[] } records
      */
     handleMutations(records) {
         records
@@ -106,6 +109,7 @@ export class FieldChangeReplicationPlugin extends Plugin {
                             touchedEls.add(targetEl);
                         }
                     }
+                    this.dispatchTo("after_replication_handlers", { sourceEl, targetEl });
                 }
             }
         }
