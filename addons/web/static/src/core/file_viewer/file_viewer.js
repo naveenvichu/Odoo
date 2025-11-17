@@ -1,4 +1,5 @@
 import { Component, useEffect, useRef, useState } from "@odoo/owl";
+import { hasTouch } from "@web/core/browser/feature_detection";
 import { useAutofocus, useService } from "@web/core/utils/hooks";
 import { hidePDFJSButtons } from "@web/core/utils/pdfjs";
 
@@ -34,11 +35,14 @@ export class FileViewer extends Component {
         this.imageRef = useRef("image");
         this.zoomerRef = useRef("zoomer");
         this.iframeViewerPdfRef = useRef("iframeViewerPdf");
+        this.hasTouch = hasTouch();
 
         this.isDragging = false;
         this.dragStartX = 0;
         this.dragStartY = 0;
-
+        this.dragTouchIdentifier = null;
+        this.initialPinchDistance = null;
+        this.initialScale = 1;
         this.scrollZoomStep = 0.1;
         this.zoomStep = 0.5;
         this.minScale = 0.5;
@@ -137,43 +141,108 @@ export class FileViewer extends Component {
         }
     }
 
-    /**
-     * @param {DragEvent} ev
-     */
-    onMousedownImage(ev) {
+    startImageDrag({ clientX, clientY }) {
+        this.isDragging = true;
+        this.dragStartX = clientX;
+        this.dragStartY = clientY;
+    }
+
+    updateImageDrag({ clientX, clientY }) {
+        this.translate.dx = clientX - this.dragStartX;
+        this.translate.dy = clientY - this.dragStartY;
+        this.updateZoomerStyle();
+    }
+
+    endImageDrag() {
+        this.isDragging = false;
+        this.translate.x += this.translate.dx;
+        this.translate.y += this.translate.dy;
+        this.translate.dx = 0;
+        this.translate.dy = 0;
+        this.dragTouchIdentifier = null;
+        this.updateZoomerStyle();
+    }
+
+    /** @param {DragEvent} ev */
+    onMouseDownImage(ev) {
         if (this.isDragging) {
             return;
         }
         if (ev.button !== 0) {
             return;
         }
-        this.isDragging = true;
-        this.dragStartX = ev.clientX;
-        this.dragStartY = ev.clientY;
+        this.startImageDrag(ev);
     }
 
-    onMouseupImage() {
+    /** @param {DragEvent} ev */
+    onMouseMoveImage(ev) {
         if (!this.isDragging) {
             return;
         }
-        this.isDragging = false;
-        this.translate.x += this.translate.dx;
-        this.translate.y += this.translate.dy;
-        this.translate.dx = 0;
-        this.translate.dy = 0;
-        this.updateZoomerStyle();
+        this.updateImageDrag(ev);
     }
 
-    /**
-     * @param {DragEvent}
-     */
-    onMousemoveView(ev) {
+    onMouseUpImage() {
         if (!this.isDragging) {
             return;
         }
-        this.translate.dx = ev.clientX - this.dragStartX;
-        this.translate.dy = ev.clientY - this.dragStartY;
-        this.updateZoomerStyle();
+        this.endImageDrag();
+    }
+
+    /** @param {TouchEvent} ev */
+    onTouchStartImage(ev) {
+        if (ev.touches.length === 1) {
+            if (this.dragTouchIdentifier !== null) {
+                return;
+            }
+            this.dragTouchIdentifier = ev.touches[0].identifier;
+            this.startImageDrag(ev.touches[0]);
+        } else if (ev.touches.length === 2) {
+            this.initialPinchDistance = Math.hypot(
+                ev.touches[0].clientX - ev.touches[1].clientX,
+                ev.touches[0].clientY - ev.touches[1].clientY
+            );
+            this.initialScale = this.state.scale;
+        }
+    }
+
+    /** @param {TouchEvent} ev */
+    onTouchMoveImage(ev) {
+        if (!this.state.file.isImage) {
+            return;
+        }
+        if (ev.touches.length === 1) {
+            if (ev.touches[0].identifier !== this.dragTouchIdentifier) {
+                return;
+            }
+            this.updateImageDrag(ev.touches[0]);
+        } else if (ev.touches.length === 2 && this.initialPinchDistance !== null) {
+            const currentPinchDistance = Math.hypot(
+                ev.touches[0].clientX - ev.touches[1].clientX,
+                ev.touches[0].clientY - ev.touches[1].clientY
+            );
+            const scaleFactor = currentPinchDistance / this.initialPinchDistance;
+            this.state.scale = Math.max(this.minScale, this.initialScale * scaleFactor);
+            this.updateZoomerStyle();
+        }
+    }
+
+    /** @param {TouchEvent} ev */
+    onTouchEndImage(ev) {
+        if (ev.touches.length < 2) {
+            // stop pinch-to-zoom
+            this.initialPinchDistance = null;
+        }
+        // stop image dragging
+        if (this.dragTouchIdentifier === null) {
+            return;
+        }
+        for (let index = 0; index < ev.touches.length; index++) {
+            if (ev.touches[index].identifier === this.dragTouchIdentifier) {
+                return;
+            }
+        }
+        this.endImageDrag();
     }
 
     resetZoom() {
@@ -183,6 +252,7 @@ export class FileViewer extends Component {
 
     rotate() {
         this.state.angle += 90;
+        this.updateZoomerStyle();
     }
 
     /**
@@ -207,14 +277,14 @@ export class FileViewer extends Component {
     }
 
     updateZoomerStyle() {
+        const isImageRotated = this.state.angle % 180 !== 0;
+        const { offsetWidth, offsetHeight } = this.imageRef.el;
+        const imageWidth = (isImageRotated ? offsetHeight : offsetWidth) * this.state.scale;
+        const imageHeight = (isImageRotated ? offsetWidth : offsetHeight) * this.state.scale;
         const tx =
-            this.imageRef.el.offsetWidth * this.state.scale > this.zoomerRef.el.offsetWidth
-                ? this.translate.x + this.translate.dx
-                : 0;
+            imageWidth > this.zoomerRef.el.offsetWidth ? this.translate.x + this.translate.dx : 0;
         const ty =
-            this.imageRef.el.offsetHeight * this.state.scale > this.zoomerRef.el.offsetHeight
-                ? this.translate.y + this.translate.dy
-                : 0;
+            imageHeight > this.zoomerRef.el.offsetHeight ? this.translate.y + this.translate.dy : 0;
         if (tx === 0) {
             this.translate.x = 0;
         }
