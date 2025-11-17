@@ -11,6 +11,7 @@ from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.fernet import Fernet
 from psycopg2 import OperationalError
 import requests
+import datetime
 import uuid
 import base64
 import logging
@@ -146,7 +147,9 @@ class AccountEdiProxyClientUser(models.Model):
                 return self._make_request(url, params)
             if error_code == 'no_such_user':
                 # This error is also raised if the user didn't exchange data and someone else claimed the edi_identificaiton.
-                self.sudo().active = False
+                # do not disable old users due to this error for more resilience to IAP-side auth issues
+                if self.create_date > fields.Datetime.now() - datetime.timedelta(hours=48):
+                    self.sudo().active = False
             if error_code == 'invalid_signature':
                 raise AccountEdiProxyError(
                     error_code,
