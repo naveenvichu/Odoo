@@ -7,6 +7,7 @@ import { Record, Store, makeStore } from "@mail/model/export";
 import { AND, fields } from "@mail/model/misc";
 import { serializeDateTime } from "@web/core/l10n/dates";
 import { registry } from "@web/core/registry";
+import { effect } from "@web/core/utils/reactive";
 
 const Markup = markup().constructor;
 
@@ -1340,6 +1341,7 @@ test("Delete record with side-effect compute to insert it should have resulting 
     expect(discussApp.state.status).toEqual("init");
     expect(discussApp.state.thread).toBe(undefined);
 });
+<<<<<<< d51ea878842108839ddaf5323ed2debc1ea53fca
 
 test("Can delete record with chained onDelete: () => record.delete()", async () => {
     (class Channel extends Record {
@@ -1465,3 +1467,28 @@ test("accessing fields through empty _inherits parent returns empty values", asy
     expect(user.name).toBe(undefined);
     expect(user.partners).toHaveLength(0);
 });
+||||||| 31ec4c3b6eee4d5aa184234a89c163afd12219cd
+=======
+
+test("Record exists is reactive", async () => {
+    (class Thread extends Record {
+        static id = "name";
+        name;
+    }).register(localRegistry);
+    const store = await start();
+    const thread = store.Thread.insert("General");
+    effect(
+        (rec) => {
+            if (rec.exists()) {
+                expect.step("thread exists");
+            } else {
+                expect.step("thread does not exist");
+            }
+        },
+        [thread]
+    );
+    await expect.waitForSteps(["thread exists"]);
+    thread.delete();
+    await expect.waitForSteps(["thread does not exist"]);
+});
+>>>>>>> 610d69cc5bad9cacea9b348d70cfde80b8cbf503
