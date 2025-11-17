@@ -12,7 +12,7 @@ registerThreadAction("open-hr-profile", {
     onSelected: async ({ store, thread }) =>
         store.env.services.action.doAction({
             type: "ir.actions.act_window",
-            res_id: thread.correspondent.partner_id?.employeeId,
+            res_id: thread.channel?.correspondent.partner_id?.employeeId,
             res_model: "hr.employee.public",
             views: [[false, "form"]],
         }),

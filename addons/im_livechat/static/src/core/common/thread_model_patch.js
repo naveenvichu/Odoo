@@ -48,7 +48,8 @@ patch(Thread.prototype, {
     get showCorrespondentCountry() {
         if (this.channel?.channel_type === "livechat") {
             return (
-                this.livechat_operator_id?.eq(this.store.self) && Boolean(this.correspondentCountry)
+                this.livechat_operator_id?.eq(this.store.self) &&
+                Boolean(this.channel?.correspondentCountry)
             );
         }
         return super.showCorrespondentCountry;
@@ -84,7 +85,9 @@ patch(Thread.prototype, {
         }
         const memberType = this.self_member_id?.livechat_member_type;
         if (memberType === "visitor") {
-            const agents = this.correspondents.filter((c) => c.livechat_member_type === "agent");
+            const agents = this.channel?.correspondents.filter(
+                (c) => c.livechat_member_type === "agent"
+            );
             if (agents.length) {
                 return formatList(
                     agents.map((agent) => agent.name),
@@ -101,7 +104,7 @@ patch(Thread.prototype, {
             }
         }
         if (memberType === "agent") {
-            const visitors = this.correspondents.filter(
+            const visitors = this.channel?.correspondents.filter(
                 (c) => c.livechat_member_type === "visitor"
             );
             if (visitors.length) {

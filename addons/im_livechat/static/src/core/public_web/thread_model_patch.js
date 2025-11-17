@@ -24,19 +24,6 @@ patch(Thread.prototype, {
     get allowedToLeaveChannelTypes() {
         return [...super.allowedToLeaveChannelTypes, "livechat"];
     },
-    get correspondents() {
-        return super.correspondents.filter(
-            (correspondent) => correspondent.livechat_member_type !== "bot"
-        );
-    },
-
-    computeCorrespondent() {
-        const correspondent = super.computeCorrespondent();
-        if (this.channel?.channel_type === "livechat" && !correspondent) {
-            return this.livechatVisitorMember;
-        }
-        return correspondent;
-    },
 
     get inChathubOnNewMessage() {
         return this.channel?.channel_type === "livechat" || super.inChathubOnNewMessage;
