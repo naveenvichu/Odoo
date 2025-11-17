@@ -180,10 +180,6 @@ export class WebsiteBuilder extends Component {
             "MediaUrlPastePlugin",
             "YoutubePlugin",
             "ImagePlugin",
-            "AlignPlugin",
-            "ListPlugin",
-            "FontPlugin",
-            "FontFamilyPlugin",
         ];
         const pluginsToRemove = this.props.translation
             ? [...builderPluginsToRemove, ...pluginsBlockedInTranslationMode]
