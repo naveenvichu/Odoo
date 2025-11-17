@@ -5,15 +5,17 @@
     .o_worklocation_text, .o_worklocation_line {
         box-shadow: 0 1px 0 rgba(0,0,0, 0.3)
     }
+    .o_worklocation_text {
+        display: flex;
+        justify-content: center;
+        align-content: center;
+        align-items: center;
+        max-width: 6rem;
+    }
 }
 
 .o_worklocation_span {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    text-wrap: nowrap;
-    max-width: 4rem;
-    margin-right: 1rem;
+    max-inline-size: 5rem;
 }
 
 .o_worklocation_line {
@@ -41,14 +43,8 @@
 }
 
 .fc-col-header-cell:hover {
-    .wl_action{
-        opacity: 100 !important;
-    }
-}
-
-@include media-breakpoint-down(xl) {
-    .location_xl_hide {
-        display: none !important;
+    .wl_action {
+        opacity: 1 !important;
     }
 }
 
@@ -86,7 +82,7 @@
             border-color:  $-color-subtle !important;
         }
         .wl_action {
-          cursor: pointer;
+            cursor: pointer;
         }
     }
     .o_homework_single {

@@ -8,8 +8,8 @@
     'data': [
         'security/security.xml',
         'security/ir.model.access.csv',
-        'wizard/homework_location_wizard.xml',
         'views/calendar_views.xml',
+        'wizard/homework_location_wizard.xml',
     ],
     'installable': True,
     'auto_install': True,

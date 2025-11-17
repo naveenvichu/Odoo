@@ -23,16 +23,14 @@ class HomeworkLocationWizard(models.TransientModel):
         for record in self:
             record.day_week_string = record.date.strftime("%A") if record.date else ''
 
-    def delete_location(self):
+    def delete_employee_location(self):
         self.ensure_one()
         if not self.date or not self.employee_id:
             return
-
         employee_location = self.env['hr.employee.location'].search([
             ('date', '=', self.date),
             ('employee_id', '=', self.employee_id.id)
         ])
-
         if employee_location:
             employee_location.unlink()
 

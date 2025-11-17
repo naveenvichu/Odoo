@@ -23,8 +23,6 @@
                         <field name="work_location_id"
                                widget="selection_badge_icons_mapped"
                                iconField="location_type"
-                               map="{home: homes}"
-                               defaultIcon="fa-map-marker"
                                nolabel="1"
                                class="m-0"/>
                     </div>
@@ -36,10 +34,10 @@
                             <button name="discard" string="Discard" class="btn-secondary" special="cancel" data-hotkey="x"/>
                         </div>
                         <button title="Delete homeworking location"
-                            name="delete_location"
+                            name="delete_employee_location"
                             type="object"
                             class="btn btn-secondary fa fa-trash"
-                            confirm="Delete location? Are you sure?"/>
+                            confirm="Are you sure you want to delete this location?"/>
                     </div>
                 </footer>
             </form>
