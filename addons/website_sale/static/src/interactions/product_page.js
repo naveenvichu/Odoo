@@ -643,15 +643,11 @@ export class ProductPage extends Interaction {
      * @param {Object} combination
      * */
     _handlePackagingInfo(parent, combination) {
-        const currentUom = this._getUoMId(parent);
-        const currentUomPrice = combination.packaging_prices[currentUom];
-
         Object.entries(combination.packaging_prices).forEach(([uomId, price]) => {
-            const el = parent.querySelector(`.o_packaging_price#uom-${uomId}`);
+            const el = parent.querySelector(`input.o_packaging_input#uom-${uomId}`);
             if (!el) return;
 
-            el.textContent = this._priceToStr(price, combination.currency_precision);
-            el.parentElement.classList.toggle('d-none', uomId == currentUom || price == currentUomPrice);
+            el.dataset.packagingPrice = this._priceToStr(price, combination.currency_precision);
         });
     }
 
