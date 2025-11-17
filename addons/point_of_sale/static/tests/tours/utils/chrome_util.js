@@ -91,6 +91,13 @@ export function clickBtn(name, { expectUnloadPage = false } = {}) {
         expectUnloadPage,
     };
 }
+export function hasBtn(name, { expectUnloadPage = false } = {}) {
+    return {
+        content: `Check button ${name} exist`,
+        trigger: `body button:contains(${name})`,
+        expectUnloadPage,
+    };
+}
 export function fillTextArea(target, value) {
     return {
         content: `Fill text area with ${value}`,
