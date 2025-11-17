@@ -43,4 +43,8 @@ export class PaymentScreenStatus extends Component {
             return this.env.utils.formatCurrency(this.order.remainingDue);
         }
     }
+
+    get showStatus() {
+        return this.order.remainingDue || this.order.change;
+    }
 }
