@@ -1411,6 +1411,10 @@ class ProductTemplate(models.Model):
         self.ensure_one()
         return self.uom_id | self.uom_ids
 
+    def _get_main_uom(self):
+        self.ensure_one()
+        return self.uom_id
+
     ###################
     # DEMO DATA SETUP #
     ###################
