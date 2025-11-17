@@ -262,7 +262,8 @@ class MailMail(models.Model):
                 if failure_type:
                     failed = notifications.filtered(lambda notif:
                         notif.res_partner_id not in success_pids
-                        and notif.mail_email_address not in success_emails
+                        if notif.res_partner_id
+                        else notif.mail_email_address not in success_emails
                     )
                 (notifications - failed).sudo().write({
                     'notification_status': 'sent',
