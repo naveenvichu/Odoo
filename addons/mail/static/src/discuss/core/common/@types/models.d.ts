@@ -63,6 +63,7 @@ declare module "models" {
         member_count: number|undefined;
         membersThatCanSeen: Readonly<ChannelMember[]>;
         name: string;
+        nonMemberBusSubscription: boolean;
         offlineMembers: ChannelMember[];
         onlineMembers: ChannelMember[];
         openChannel: () => boolean;
