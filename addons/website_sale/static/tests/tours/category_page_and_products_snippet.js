@@ -74,7 +74,7 @@ registry.category("web_tour.tours").add('website_sale.category_page_and_products
                     .map(el => el.getAttribute('href').match(regex)[1]);
 
                 const $shownProductLinks = this.anchor.querySelectorAll(".s_dynamic_snippet_products .oe_product_image_link");
-                const regex2 = new RegExp(`^/shop/[\\w-/]+-(\\d+)(?:#attribute_values=\\d*)?$`);
+                const regex2 = new RegExp(`^/shop/[\\w-/]+-(\\d+)$`);
                 for (const shownProductLinkEl of $shownProductLinks) {
                     const productID = shownProductLinkEl.getAttribute('href').match(regex2)[1];
                     if (!allPageProductIDs.includes(productID)) {

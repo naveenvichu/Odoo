@@ -133,10 +133,22 @@ function getSelectedAttributeValues(container) {
     )).map(el => parseInt(el.value));
 }
 
+/**
+ * Return a record ID from a slug.
+ *
+ * @param {string} slug - The slug to parse.
+ * @return {undefined|number} - The record ID extracted from the slug, if any.
+ */
+function unslug(slug) {
+    if (!slug) return undefined;
+    return parseInt(slug.split('-').at(-1));
+}
+
 export default {
     getClosestProductForm: getClosestProductForm,
     updateCartNavBar: updateCartNavBar,
     showWarning: showWarning,
     getSelectedAttributeValues: getSelectedAttributeValues,
     updateQuickReorderSidebar: updateQuickReorderSidebar,
+    unslug: unslug,
 };
