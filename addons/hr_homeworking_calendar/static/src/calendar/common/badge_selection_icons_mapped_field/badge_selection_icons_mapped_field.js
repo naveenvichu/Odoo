@@ -1,9 +1,9 @@
-import { registry } from "../../../../../../web/static/src/core/registry";
+import { registry } from "@web/core/registry";
 import {
     badgeSelectionWithIconsField,
     BadgeSelectionWithIconsField
-} from "../../../../../../mail/static/src/views/fields/badge_selection_icons/badge_selection_icons_field";
-import { useSpecialData } from "../../../../../../web/static/src/views/fields/relational_utils";
+} from "@mail/views/fields/badge_selection_icons/badge_selection_icons_field";
+import { useSpecialData } from "@web/views/fields/relational_utils";
 
 
 export class BadgeSelectionWithIconsMappedField extends BadgeSelectionWithIconsField {
