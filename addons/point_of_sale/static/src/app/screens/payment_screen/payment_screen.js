@@ -52,10 +52,23 @@ export class PaymentScreen extends Component {
     }
 
     async validateOrder(isForceValidate = false) {
-        const validation = new OrderPaymentValidation({
+        const opts = {
             pos: this.pos,
             orderUuid: this.currentOrder.uuid,
-        });
+        };
+        // Fast payment should be applied in the following cases:
+        // 1. When there are no existing payment lines, but a payment method is configured.
+        // 2. When the customer's due has been settled (i.e., a negative payment entry exists).
+        //    In this case, the negative payment line is present in `paymentLines` but not shown in the UI,
+        //    so `fastPayment` should still be triggered by passing `opts`.
+        if (
+            !this.paymentLines.length ||
+            (this.paymentLines.length === 1 &&
+                this.pos.currency.isNegative(this.paymentLines[0].amount))
+        ) {
+            opts.fastPaymentMethod = this.payment_methods_from_config[0];
+        }
+        const validation = new OrderPaymentValidation(opts);
         await validation.validateOrder(isForceValidate);
     }
 
