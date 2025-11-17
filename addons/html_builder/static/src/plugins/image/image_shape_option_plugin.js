@@ -73,6 +73,7 @@ export class ImageShapeOptionPlugin extends Plugin {
         process_image_warmup_handlers: this.processImageWarmup.bind(this),
         process_image_post_handlers: this.processImagePost.bind(this),
         hover_effect_allowed_predicates: (el) => this.canHaveHoverEffect(el),
+        cant_reset_image_dataset_predicates: (el) => !!el.dataset.shape,
     };
     setup() {
         this.shapeSvgTextCache = {};
@@ -421,7 +422,17 @@ export class SetImageShapeAction extends BuilderAction {
     static id = "setImageShape";
     static dependencies = ["imageShapeOption"];
     async load({ editingElement: img, value: shapeId }) {
-        const params = { shape: shapeId };
+        // if there's no shape, reset the shape related values
+        const params = shapeId
+            ? { shape: shapeId }
+            : {
+                  fileName: undefined,
+                  shape: undefined,
+                  shapeAnimationSpeed: undefined,
+                  shapeColors: undefined,
+                  shapeRotate: undefined,
+                  shapeFlip: undefined,
+              };
         // A crop is applied to the image at the same time as certain shapes,
         // which is why we reset the crop here or when the shape is removed.
         // However, we don’t reset it when the crop was applied intentionally.
@@ -439,6 +450,11 @@ export class SetImageShapeAction extends BuilderAction {
     }
     apply({ editingElement: img, loadResult: updateImageAttributes }) {
         updateImageAttributes();
+
+        if (!img.dataset.shape) {
+            return;
+        }
+
         const imgFilename = img.dataset.originalSrc.split("/").pop().split(".")[0];
         img.dataset.fileName = `${imgFilename}.svg`;
     }
@@ -452,6 +468,7 @@ export class SetImageShapeAction extends BuilderAction {
         return currentShape === value;
     }
 }
+
 export class SetImgShapeColorAction extends BuilderAction {
     static id = "setImgShapeColor";
     static dependencies = ["imageShapeOption", "imageToolOption"];

@@ -27,6 +27,8 @@ class ImageFormatOptionPlugin extends Plugin {
                 imgEl.dataset.mimetype = info.mimetypeBeforeConversion;
             }
         },
+        cant_reset_image_dataset_predicates: (el) =>
+            !!el.dataset.resizeWidth || !!el.dataset.quality,
     };
     /**
      * Returns a list of valid formats for a given image or an empty list if

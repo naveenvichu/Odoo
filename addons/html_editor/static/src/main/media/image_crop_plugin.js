@@ -3,6 +3,7 @@ import { registry } from "@web/core/registry";
 import { Plugin } from "../../plugin";
 import { ImageCrop } from "./image_crop";
 import { isHtmlContentSupported } from "@html_editor/core/selection_plugin";
+import { cropperDataFields } from "@html_editor/utils/image_processing";
 
 /**
  * @typedef { Object } ImageCropShared
@@ -31,7 +32,12 @@ export class ImageCropPlugin extends Plugin {
                 groupId: "image_modifiers",
             },
         ],
+        cant_reset_image_dataset_predicates: this.cantResetImgDataset,
     };
+
+    cantResetImgDataset(el) {
+        return cropperDataFields.some((field) => !!el.dataset[field]);
+    }
 
     getTargetedImage() {
         const targetedNodes = this.dependencies.selection.getTargetedNodes();

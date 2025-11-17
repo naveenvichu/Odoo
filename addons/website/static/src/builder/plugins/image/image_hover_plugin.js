@@ -141,6 +141,7 @@ export class ImageHoverPlugin extends Plugin {
         },
         remove_hover_effect_handlers: this.removeHoverEffect.bind(this),
         set_hover_effect_handlers: this.setHoverEffect.bind(this),
+        cant_reset_image_dataset_predicates: (el) => !!el.dataset.hoverEffect,
     };
 
     defaultHoverEffectIntensity = 20;

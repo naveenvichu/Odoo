@@ -45,6 +45,34 @@ test("Should set a shape on an image", async () => {
     expect(":iframe .test-options-target img").toHaveAttribute("data-shape-colors", ";;;;");
 });
 
+test("Should remove all shape related dataset items when removing the shape", async () => {
+    await setupWebsiteBuilder(`
+        <div class="test-options-target">
+            ${testImg}
+        </div>
+    `);
+    await contains(":iframe .test-options-target img").click();
+
+    await contains("[data-label='Shape'] .dropdown").click();
+    await contains("[data-action-value='html_builder/geometric/geo_shuriken']").click();
+    await animationFrame();
+
+    await contains(
+        "[data-label='Shape'] button[data-action-id='setImageShape'] i.oi-close"
+    ).click();
+
+    await animationFrame();
+    expect(":iframe .test-options-target img").toHaveAttribute(
+        "src",
+        "/website/static/src/img/snippets_demo/s_text_image.webp"
+    );
+
+    expect(":iframe .test-options-target img").not.toHaveAttribute("data-original-src");
+    expect(":iframe .test-options-target img").not.toHaveAttribute("data-shape");
+    expect(":iframe .test-options-target img").not.toHaveAttribute("data-file-name");
+    expect(":iframe .test-options-target img").not.toHaveAttribute("data-shape-colors");
+});
+
 test("Should set a shape on a GIF", async () => {
     // Define the img tag using the specified GIF path.
     const testGif = `<img

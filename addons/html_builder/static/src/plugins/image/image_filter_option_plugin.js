@@ -13,6 +13,7 @@ class ImageFilterOptionPlugin extends Plugin {
             GlFilterAction,
             SetCustomFilterAction,
         },
+        cant_reset_image_dataset_predicates: (el) => !!el.dataset.glFilter,
     };
 }
 
