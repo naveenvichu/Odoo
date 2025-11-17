@@ -20,6 +20,7 @@ export class BuilderContentEditablePlugin extends Plugin {
         content_editable_providers: this.getContentEditableEls.bind(this),
         content_not_editable_providers: this.getContentNotEditableEls.bind(this),
         contenteditable_to_remove_selector: "[contenteditable]",
+        system_attributes: "contenteditable",
     };
 
     setup() {
