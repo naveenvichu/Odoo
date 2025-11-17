@@ -18,8 +18,8 @@
                     </group>
                 </group>
                 <group>
-                    <div class="o_row gap-2">
-                        <label for="work_location_id"/>
+                    <label for="work_location_id" class="oe_inline"/>
+                    <div class="o_row">
                         <field name="work_location_id"
                                widget="selection_badge_icons_mapped"
                                iconField="location_type"
