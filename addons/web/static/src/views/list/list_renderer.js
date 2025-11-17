@@ -1155,9 +1155,9 @@ export class ListRenderer extends Component {
     getGroupPagerProps(group) {
         const list = group.list;
         return {
-            offset: list.offset,
+            total: list.count ?? 0,
+            offset: list.offset ?? 0,
             limit: list.limit,
-            total: list.count,
             onUpdate: async ({ offset, limit }) => {
                 await list.load({ limit, offset });
                 this.render(true);
