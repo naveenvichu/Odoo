@@ -25,6 +25,9 @@ class TestMultistepManufacturingWarehouse(TestMrpCommon):
         warehouse_form.code = 'TWH'
         cls.warehouse = warehouse_form.save()
 
+        cls.warehouse.manufacture_pull_id.route_id.product_selectable = True
+        cls.warehouse.mto_pull_id.route_id.product_selectable = True
+
         cls.uom_unit = cls.env.ref('uom.product_uom_unit')
 
         # Create manufactured product
