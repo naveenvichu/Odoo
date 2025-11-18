@@ -20,11 +20,14 @@
                     </section>
                     <section t-attf-class="{{is_single_record and 'd-none' or 'justify-content-between d-flex'}} s_dynamic_snippet_title oe_unremovable oe_unmovable flex-column flex-md-row mb-lg-0 pb-3 pb-md-0 s_col_no_resize">
                         <div>
-                            <h2 class="h3">Our latest content</h2>
-                            <p class="lead">Check out what's new in our company !</p>
+                            <h2 class="h3" t-out="snippet_title or 'Our latest content'"/>
+                            <p class="lead" t-out="snippet_description or 'Check out what\'s new in our company !'"/>
                         </div>
                         <div t-if="main_page_url">
-                            <a title="See All" t-att-href="main_page_url">See all<span class="fa fa-long-arrow-right ms-2"/></a>
+                            <a t-att-class="snippet_cta_classes" t-att-href="main_page_url">
+                                <t t-out="snippet_cta_text or 'See all'"/>
+                                <i t-if="not no_snippet_cta_icon" t-att-class="snippet_cta_icon or 'fa fa-long-arrow-right' + ' ms-2'" role="img"/>
+                            </a>
                         </div>
                     </section>
                     <section t-attf-class="s_dynamic_snippet_content oe_unremovable oe_unmovable o_not_editable col s_col_no_resize #{content_classes}">
