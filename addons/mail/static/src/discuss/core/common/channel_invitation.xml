@@ -30,6 +30,12 @@
                         </t>
                     </t>
                 </ul>
+                <div t-if="props.channel.allow_invite_by_email" class="d-flex justify-content-end">
+                    <a class="btn btn-link"
+                    t-on-click="onClickAddEmail">
+                        + Add email address
+                    </a>
+                </div>
             </t>
             <div class="o-discuss-ChannelInvitation-invitationBox pt-0 pb-1 bg-inherit">
                 <t t-if="store.self_user" >
@@ -65,7 +71,7 @@
     <t t-name="discuss.ChannelInvitation-selectableItem">
         <t t-set="isSelected" t-value="selectablePartner ? selectablePartner.in(selectedPartners) : state.selectedEmails.includes(selectableEmailAddress)"/>
         <li class="o-discuss-ChannelInvitation-selectable object-fit-cover d-flex align-items-start px-1 py-0 btn list-group-item border-0 rounded-0 w-100"
-            t-att-class="{ 'o-odd': selectableItemIndex % 2 === 1, 'o-selected': isSelected, 'align-items-center': selectableEmailAddress }"
+            t-att-class="{ 'o-odd': selectableItemIndex % 2 === 1, 'o-selected': isSelected, 'align-items-center': selectableEmailAddress, 'position-sticky bottom-0': selectableEmailAddress and !isSelected}"
             t-on-click="() => selectablePartner ? this.onClickSelectablePartner(selectablePartner) : this.onClickSelectableEmail(selectableEmailAddress) "
         >
             <div class="d-flex align-items-center p-1 bg-inherit">
@@ -93,7 +99,22 @@
                     <span t-if="state.sentEmails.has(selectableEmailAddress)" class="text-truncate text-start smaller text-600 fw-normal lh-1 w-100">Invitation already sent to this address</span>
                 </div>
             </div>
-            <input class="form-check-input flex-shrink-0 me-1" type="checkbox" t-att-checked="isSelected ? 'checked' : undefined"/>
+            <input class="form-check-input flex-shrink-0 me-1" type="checkbox" t-att-checked="isSelected ? 'checked' : undefined" t-att-disabled="!state.validEmails.has(selectableEmailAddress)"/>
         </li>
+    </t>
+
+    <t t-name="discuss.AddEmailDialog">
+        <Dialog size="'sm'" title.translate="Add Email Address" contentClass="'o-mail-CreateChannelDialog'" bodyClass="'py-0'">
+            <div class="d-flex flex-column" t-on-keydown="onKeydown">
+                <span class="ms-1 text-uppercase text-muted o-xsmaller opacity-75"><i class="fa fa-envelope me-1"/> Email address</span>
+                <input type="text" class="form-control" t-att-class="{ 'is-invalid': state.isInvalidEmail || state.isExistingMember }" placeholder="Email address" t-model="state.email" tabindex="1"/>
+                <div class="invalid-feedback" t-if="state.isInvalidEmail">Please enter a valid email address.</div>
+                <div class="invalid-feedback" t-if="state.isExistingMember">This email address is already a member.</div>
+            </div>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary me-2" t-att-disabled="!state.email or state.email.trim().length === 0" t-on-click="onClickConfirm">Add Email Address</button>
+                <button class="btn btn-secondary me-2" t-on-click="props.close">Cancel</button>
+            </t>
+        </Dialog>
     </t>
 </templates>

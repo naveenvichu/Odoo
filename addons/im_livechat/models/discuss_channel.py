@@ -1004,3 +1004,8 @@ class DiscussChannel(models.Model):
                     "operatorFound": True,
                 },
             ).bus_send()
+
+    def _allow_invite_by_email(self):
+        if (self.channel_type == "livechat"):
+            return True
+        return super()._allow_invite_by_email()

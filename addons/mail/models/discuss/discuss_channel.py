@@ -506,7 +506,7 @@ class DiscussChannel(models.Model):
             "default_display_mode",
             Store.Attr("description", predicate=is_channel_or_group),
             Store.Many("group_ids", [], predicate=is_channel),
-            Store.One("group_public_id", predicate=is_channel),
+            Store.One("group_public_id",["full_name"], predicate=is_channel),
             "last_interest_dt",
             "member_count",
             "name",
@@ -1383,7 +1383,7 @@ class DiscussChannel(models.Model):
         store.bus_send()
 
     def _allow_invite_by_email(self):
-        return self.channel_type == "group" or (
+        return self.channel_type == "group" or self.channel_type == "chat" or (
             self.channel_type == "channel" and not self.group_public_id
         )
 
