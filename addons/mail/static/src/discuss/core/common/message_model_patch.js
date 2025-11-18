@@ -1,5 +1,6 @@
 import { Message } from "@mail/core/common/message_model";
 import { fields } from "@mail/model/export";
+// import { makeCachedFetchData } from "@mail/utils/common/misc";
 
 import { patch } from "@web/core/utils/patch";
 
@@ -7,11 +8,28 @@ import { patch } from "@web/core/utils/patch";
 const messagePatch = {
     setup() {
         super.setup();
+        console.log("the setup in model_patch");
         this.channel_id = fields.One("discuss.channel", {
             compute() {
                 return this.thread?.channel;
             },
         });
+        this.parent_id = fields.One("mail.message");
+        this.child_ids = fields.Many("mail.message", { inverse: "parent_id" });
+        this.descendant_ids = fields.Many("mail.message", {
+            compute() {
+                return this.child_ids.flatMap((child) => [child, ...child.descendant_ids]);
+            },
+            sort: (a, b) => a.id - b.id,
+        });
+        this.descendants = fields.Attr(false, {
+            compute() {
+                return this.descendants
+                    ? this.descendants
+                    : this.store.makeCachedFetchData("message_descendants", { id: this.id });
+            },
+        });
+
         this.hasEveryoneSeen = fields.Attr(false, {
             /** @this {import("models").Message} */
             compute() {
