@@ -3,20 +3,20 @@
 
 <t t-name="html_builder.ShadowOption">
     <BuilderRow label.translate="Shadow">
-        <BuilderSelect preview="false">
-            <BuilderSelectItem classAction="''">
+        <BuilderSelect preview="false" action="props.setShadowClassAction">
+            <BuilderSelectItem actionParam="''" actionValue="''">
                 None
             </BuilderSelectItem>
-            <BuilderSelectItem classAction="'shadow'" buttonOptions="getButtonOptions('shadow')">
+            <BuilderSelectItem actionParam="'shadow'" buttonOptions="getButtonOptions('shadow')">
                 Normal
             </BuilderSelectItem>
-            <BuilderSelectItem classAction="'shadow-sm'" buttonOptions="getButtonOptions('shadow-sm')">
+            <BuilderSelectItem actionParam="'shadow-sm'" buttonOptions="getButtonOptions('shadow-sm')">
                 Small
             </BuilderSelectItem>
-            <BuilderSelectItem classAction="'shadow-lg'" buttonOptions="getButtonOptions('shadow-lg')">
+            <BuilderSelectItem actionParam="'shadow-lg'" buttonOptions="getButtonOptions('shadow-lg')">
                 Large
             </BuilderSelectItem>
-            <BuilderSelectItem id="'custom_shadow'" classAction="'o-shadow-custom'" action="props.setCustomShadowAction">
+            <BuilderSelectItem id="'custom_shadow'" actionParam="'o-shadow-custom'">
                 Custom
             </BuilderSelectItem>
         </BuilderSelect>

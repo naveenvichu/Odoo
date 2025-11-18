@@ -1,4 +1,5 @@
 import { BuilderAction } from "@html_builder/core/builder_action";
+import { ClassAction } from "@html_builder/core/core_builder_action_plugin";
 import { Plugin } from "@html_editor/plugin";
 import { registry } from "@web/core/registry";
 import { parseBoxShadow } from "@html_builder/utils/utils_css";
@@ -9,7 +10,7 @@ export class ShadowOptionPlugin extends Plugin {
     static id = "shadowOption";
     resources = {
         builder_actions: {
-            SetCustomShadowAction,
+            SetShadowClassAction,
             SetShadowModeAction,
             SetShadowStyleAction,
         },
@@ -72,18 +73,19 @@ export function shadowToString(shadow) {
 
 registry.category("builder-plugins").add(ShadowOptionPlugin.id, ShadowOptionPlugin);
 
-export class SetCustomShadowAction extends BuilderAction {
-    static id = "setCustomShadow";
-    apply({ editingElement, params: { mainParam: attributeName }, value }) {
-        if (editingElement.style.boxShadow === "") {
+export class SetShadowClassAction extends ClassAction {
+    static id = "setShadowClass";
+    apply({ editingElement, params: { mainParam: shadowClass } }) {
+        super.apply(...arguments);
+        if (shadowClass === "o-shadow-custom" && editingElement.style.boxShadow === "") {
             setBoxShadow(editingElement, getDefaultShadow("shadow"));
         }
-        const shadow = getCurrentShadow(editingElement);
-        shadow[attributeName] = value;
-        setBoxShadow(editingElement, shadowToString(shadow));
     }
-    clean({ editingElement }) {
-        editingElement.style.removeProperty("box-shadow");
+    clean({ editingElement, params: { mainParam: shadowClass } }) {
+        super.clean(...arguments);
+        if (shadowClass === "o-shadow-custom") {
+            editingElement.style.removeProperty("box-shadow");
+        }
     }
 }
 
