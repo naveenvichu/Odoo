@@ -21,6 +21,7 @@ class Driver(Thread):
         super().__init__()
         self.dev = device
         self.device_identifier = identifier
+        self.alternate_identifier = ''
         self.device_name = ''
         self.device_connection = ''
         self.device_type = ''

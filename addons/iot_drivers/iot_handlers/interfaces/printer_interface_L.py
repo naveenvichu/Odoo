@@ -13,6 +13,7 @@ from zeroconf import (
 import logging
 import pyudev
 import re
+import subprocess
 import time
 
 from odoo.addons.iot_drivers.interface import Interface
@@ -85,6 +86,7 @@ class PrinterInterface(Interface):
             device.update(self.get_usb_info(path))
         elif device['device-class'] == 'network':
             device['ip'] = self.get_ip(path)
+            device['mac'] = self.get_mac_from_ip(device['ip'])
 
         return identifier, device
 
@@ -115,6 +117,15 @@ class PrinterInterface(Interface):
                 return self.printer_ip_map[zeroconf_name]
 
         return hostname
+
+    def get_mac_from_ip(self, ip):
+        if not ip:
+            return None
+        output = subprocess.run(["arp", "-n", ip], capture_output=True, text=True, check=False)
+        mac_address_match = re.search(r"\w{2}:\w{2}:\w{2}:\w{2}:\w{2}:\w{2}", output.stdout)
+        if mac_address_match:
+            return mac_address_match[0]
+        return None
 
     @staticmethod
     def get_usb_info(device_path):
