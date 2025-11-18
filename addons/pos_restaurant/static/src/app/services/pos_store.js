@@ -991,6 +991,10 @@ patch(PosStore.prototype, {
             }
             sessionStorage.setItem("posPreSampleDataLoadState", JSON.stringify(data));
         }
+        await this.data.call("pos.config", "write", [
+            [this.config.id],
+            { self_ordering_mode: "mobile" },
+        ]);
         return super.loadSampleData();
     },
     restoreSampleDataState() {
