@@ -258,6 +258,9 @@ export class MediaDialog extends Component {
             } else {
                 this.selectedMedia[tabId] = this.selectedMedia[tabId].filter(m => m.id !== media.id);
             }
+        } else if (media && Object.keys(media).length === 0) {
+            // Clear media selection when an empty object is passed
+            this.selectedMedia[tabId] = [];
         } else {
             this.selectedMedia[tabId] = [media];
         }
