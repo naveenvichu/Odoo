@@ -11,4 +11,11 @@ patch(CustomerDisplayPosAdapter.prototype, {
         data.l10n_in_hsn_code = line.getProduct().l10n_in_hsn_code || "";
         return data;
     },
+    getQrPaymentData(qrPaymentData) {
+        const data = super.getQrPaymentData(qrPaymentData);
+        if (data?.paymentMethod) {
+            data.paymentMethod.upi_id = qrPaymentData?.paymentMethod?.upi_id || "";
+        }
+        return data;
+    },
 });

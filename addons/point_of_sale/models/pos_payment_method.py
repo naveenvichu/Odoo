@@ -1,5 +1,6 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
+from odoo.tools.urls import urljoin as url_join
 
 
 class PosPaymentMethod(models.Model):
@@ -62,6 +63,7 @@ class PosPaymentMethod(models.Model):
         help='Type of QR-code to be generated for this payment method.',
     )
     hide_qr_code_method = fields.Boolean(compute='_compute_hide_qr_code_method')
+    qr_code_method_icon_ids = fields.Many2many('ir.attachment', string='QR Code Method Icons', store=True)
 
     @api.model
     def get_provider_status(self, modules_list):
@@ -75,7 +77,16 @@ class PosPaymentMethod(models.Model):
 
     @api.model
     def _load_pos_data_fields(self, config):
-        return ['id', 'name', 'is_cash_count', 'use_payment_terminal', 'split_transactions', 'type', 'image', 'sequence', 'payment_method_type', 'default_qr']
+        return ['id', 'name', 'is_cash_count', 'use_payment_terminal', 'split_transactions', 'type', 'image', 'sequence', 'payment_method_type', 'default_qr', 'qr_code_method_icon_ids']
+
+    @api.model
+    def _load_pos_data_read(self, records, config):
+        read_records = super()._load_pos_data_read(records, config)
+        for record in read_records:
+            if record['payment_method_type'] == 'qr_code':
+                payment_method = self.browse(record['id'])
+                record['_qr_code_method_icon_urls'] = [[icon.id, url_join(config.get_base_url(), icon.local_url)] for icon in payment_method.qr_code_method_icon_ids]
+        return read_records
 
     @api.depends('type', 'payment_method_type')
     def _compute_hide_use_payment_terminal(self):

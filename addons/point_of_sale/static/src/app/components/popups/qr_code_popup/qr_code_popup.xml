@@ -1,23 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates id="template" xml:space="preserve">
-
-    <t t-name="point_of_sale.QRConfirmationDialog" t-inherit="web.ConfirmationDialog" t-inherit-mode="primary">
-        <xpath expr="//p" position="replace">
-            <div class="d-flex flex-column align-items-center justify-content-center">
-                <p t-out="props.body" class="text-prewrap" style="font-weight: bold;"/>
-                <img t-att-src="props.qrCode" alt="QR Code" style="width: 200px; height: 200px;"/>
+    <t t-name="point_of_sale.QRPopup">
+        <Dialog size="props.isCustomerDisplay ? 'md' : 'sm'" contentClass="'rounded-3 p-2'" header="false">
+            <div class="d-flex flex-column align-items-center justify-content-center border-rounded" t-att-class="{'fs-3':props.isCustomerDisplay}" >
+                <img t-if="props.paymentMethod?.image" class="mb-2 w-25"
+                    t-attf-src="data:image/png;base64,{{props.paymentMethod.image}}"
+                    t-att-alt="props.paymentMethod.name" />
+                <img t-att-src="props.qrCode" alt="QR Code" t-attf-class="{{ props.isCustomerDisplay ? 'w-75' : 'w-60'}}"/>
                 <div class="mt-1">
                     <strong>Amount: </strong>
-                    <t t-out="amount" />
+                    <t t-out="props.amount" />
+                </div>
+                <div t-if="props.paymentMethod?._qr_code_method_icon_urls?.length > 0" class="supported-method-icons d-flex align-items-center justify-content-center flex-wrap gap-1 mt-1">
+                    <t t-foreach="props.paymentMethod?._qr_code_method_icon_urls" t-as="icon" t-key="icon[0]">
+                        <img t-att-src="icon[1]" alt="Icon" class="mx-1" style="width: 30px; height: 30px;"/>
+                    </t>
                 </div>
             </div>
-        </xpath>
-        <xpath expr="//button[@t-on-click='_confirm']" position="attributes">
-            <attribute name="class" add="btn-secondary" remove="btn-primary" separator=" " />
-        </xpath>
-        <xpath expr="//button[@t-on-click='_cancel']" position="attributes">
-            <attribute name="class" add="btn-primary" remove="btn-secondary" separator=" " />
-        </xpath>
+            <t t-if="!props.isCustomerDisplay" t-set-slot="footer">
+                <div class="qr-code-popup-footer d-flex align-items-center justify-content-between w-100 h-25 mt-3" >
+                    <button class="btn btn-primary btn-lg confirm-button" t-on-click="_confirm">Confirm</button>
+                    <button class="btn btn-secondary btn-lg cancel-button" t-on-click="props.close">Discard</button>
+                </div>
+            </t>
+        </Dialog>
     </t>
-
 </templates>
