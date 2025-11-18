@@ -1,6 +1,9 @@
 import { DependencyManager } from "../core/dependency_manager";
 import { useSubEnv } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
+import { memoize } from "@web/core/utils/functions";
+import { useService } from "@web/core/utils/hooks";
+import { patch } from "@web/core/utils/patch";
 
 /**
  * Retrieves the default name corresponding to the edited element (to display it
@@ -33,6 +36,11 @@ export function getSnippetName(snippetEl) {
     }
     return _t("Block");
 }
+
+export const patchSnippetModel = memoize((snippetsName, snippetModelPatch) => {
+    const snippetService = useService("html_builder.snippets");
+    patch(snippetService.getSnippetModel(snippetsName), snippetModelPatch);
+});
 
 /**
  * Checks if the element is visible (= in the viewport).

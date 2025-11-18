@@ -1,11 +1,9 @@
-import { SnippetModel } from "@html_builder/snippets/snippet_service";
 import { applyTextHighlight } from "@website/js/highlight_utils";
 import { registry } from "@web/core/registry";
-import { patch } from "@web/core/utils/patch";
 import { _t } from "@web/core/l10n/translation";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 
-patch(SnippetModel.prototype, {
+export const websiteSnippetModelPatch = {
     /**
      * @override
      */
@@ -147,14 +145,19 @@ patch(SnippetModel.prototype, {
                             field: editableParentEl.dataset.oeField,
                             resId: editableParentEl.dataset.oeId,
                         };
-                        const savedName = await this.orm.call("ir.ui.view", "save_snippet", [], {
-                            name: defaultSnippetName,
-                            arch: snippetCopyEl.outerHTML,
-                            template_key: this.snippetsName,
-                            snippet_key: snippetKey,
-                            thumbnail_url: thumbnailURL,
-                            context,
-                        });
+                        const savedName = await this.orm.call(
+                            "ir.ui.view",
+                            "save_website_snippet",
+                            [],
+                            {
+                                name: defaultSnippetName,
+                                arch: snippetCopyEl.outerHTML,
+                                template_key: this.snippetsName,
+                                snippet_key: snippetKey,
+                                thumbnail_url: thumbnailURL,
+                                context,
+                            }
+                        );
 
                         // Reload the snippets so the sidebar is up to date.
                         await this.reload();
@@ -165,7 +168,7 @@ patch(SnippetModel.prototype, {
             );
         });
     },
-});
+};
 
 registry
     .category("html_builder.snippetsPreprocessor")
