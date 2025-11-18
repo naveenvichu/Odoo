@@ -38,6 +38,11 @@
     }
 }
 
+.o-mail-DiscussContent .o-discuss-Typing {
+    transform: translateY(-85%);
+    padding-left: calc(var(#{$o-mail-Message-sidebarWidth}) + var(#{map-get($spacers, 2)}));
+}
+
 .o-discuss-Typing:before {
     // invisible character so that typing status bar has constant height, regardless of text content.
     content: "\200b"; /* unicode zero width space character */
