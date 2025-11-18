@@ -10,7 +10,7 @@
              value template or the attribute line title unless the single attribute value is custom,
              whereas in this case, only the title of the attribute line and the custom value
              template are rendered. -->
-            <div class="d-flex gap-2 flex-column align-items-start justify-content-start mb-2 small">
+            <div class="d-flex gap-2 flex-column align-items-start justify-content-start mb-2">
                 <label
                     t-if="showValuesChoice || isSelectedPTAVCustom()"
                     t-out="this.props.attribute.name"
