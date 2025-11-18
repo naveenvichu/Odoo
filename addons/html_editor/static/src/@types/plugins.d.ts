@@ -30,7 +30,7 @@ declare module "plugins" {
     import { hint_targets_providers, hints } from "@html_editor/main/hint_plugin";
     import { paste_url_overrides } from "@html_editor/main/link/link_paste_plugin";
     import { immutable_link_selectors, is_link_editable_predicates, legit_empty_link_predicates, link_compatible_selection_predicates, link_popovers, LinkShared } from "@html_editor/main/link/link_plugin";
-    import { ineligible_link_for_selection_indication_predicates, ineligible_link_for_zwnbsp_predicates, LinkSelectionShared } from "@html_editor/main/link/link_selection_plugin";
+    import { eligible_link_for_selection_indication_predicates, ineligible_link_for_zwnbsp_predicates, LinkSelectionShared } from "@html_editor/main/link/link_selection_plugin";
     import { paste_media_url_command_providers } from "@html_editor/main/link/powerbox_url_paste_plugin";
     import { LocalOverlayShared } from "@html_editor/main/local_overlay_plugin";
     import { ImageCropShared } from "@html_editor/main/media/image_crop_plugin";
@@ -189,7 +189,7 @@ declare module "plugins" {
         functional_empty_node_predicates: functional_empty_node_predicates;
         has_format_predicates: has_format_predicates;
         image_name_getters: image_name_getters;
-        ineligible_link_for_selection_indication_predicates: ineligible_link_for_selection_indication_predicates;
+        eligible_link_for_selection_indication_predicates: eligible_link_for_selection_indication_predicates;
         ineligible_link_for_zwnbsp_predicates: ineligible_link_for_zwnbsp_predicates;
         intangible_char_for_keyboard_navigation_predicates: intangible_char_for_keyboard_navigation_predicates;
         invalid_for_base_container_predicates: invalid_for_base_container_predicates;

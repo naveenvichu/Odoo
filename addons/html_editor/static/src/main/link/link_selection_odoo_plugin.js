@@ -12,6 +12,6 @@ export class OdooLinkSelectionPlugin extends Plugin {
                 ),
             (link) => link.matches("a.nav-link"),
         ],
-        ineligible_link_for_selection_indication_predicates: (link) => link.matches(".btn"),
+        eligible_link_for_selection_indication_predicates: (link) => !link.matches(".btn"),
     };
 }
