@@ -59,6 +59,7 @@ class TestHolidaysOvertime(TransactionCase):
                     'expected_hours_from_contract': True,
                     'quantity_period': 'day',
                     'compensable_as_leave': True,
+                    'paid': True
                 }),
             ],
         })
@@ -317,6 +318,7 @@ class TestHolidaysOvertime(TransactionCase):
                             'expected_hours_from_contract': True,
                             'quantity_period': 'day',
                             'compensable_as_leave': False,
+                            'paid': True,
                         }
                     ),
                 ],

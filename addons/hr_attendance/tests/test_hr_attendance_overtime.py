@@ -26,6 +26,7 @@ class TestHrAttendanceOvertime(TransactionCase):
                     'base_off': 'quantity',
                     'expected_hours_from_contract': True,
                     'quantity_period': 'day',
+                    'paid': True
                 })],
         })
 
@@ -901,6 +902,7 @@ class TestHrAttendanceOvertime(TransactionCase):
                     'base_off': 'timing',
                     'timing_type': 'schedule',
                     'resource_calendar_id': self.company.resource_calendar_id.id,
+                    'paid': True
                 }),
                 Command.create({
                     'name': "Naptime",
@@ -908,6 +910,7 @@ class TestHrAttendanceOvertime(TransactionCase):
                     'timing_type': 'work_days',
                     'timing_start': 14,
                     'timing_stop': 15,
+                    'paid': True
                 }),
             ],
         })
@@ -950,6 +953,7 @@ class TestHrAttendanceOvertime(TransactionCase):
                     'quantity_period': 'day',
                     'expected_hours_from_contract': False,
                     'expected_hours': 9,
+                    'paid': True
                 }),
                 Command.create({
                     'name': "Weekly Overtime",
@@ -957,6 +961,7 @@ class TestHrAttendanceOvertime(TransactionCase):
                     'quantity_period': 'week',
                     'expected_hours_from_contract': False,
                     'expected_hours': 40,
+                    'paid': True
                 }),
             ],
         })
