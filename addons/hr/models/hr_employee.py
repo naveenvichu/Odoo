@@ -1886,8 +1886,6 @@ We can redirect you to the public employee list."""
             '|', ('contract_date_end', '>=', date_from), ('contract_date_end', '=', False),
         ])
 
-    def get_avatar_card_data(self, fields):
-        return self.read(fields)
     # ---------------------------------------------------------
     # Messaging
     # ---------------------------------------------------------
@@ -1912,24 +1910,7 @@ We can redirect you to the public employee list."""
         }
 
     def _get_store_avatar_card_fields(self, target):
-        employee_fields = [
-            "company_id",
-            Store.One("department_id", ["name"]),
-            "work_email",
-            Store.One("work_location_id", ["location_type", "name"]),
-            "work_phone",
-        ]
-        user = target.get_user(self.env)
-        if user.has_group("hr.group_hr_user"):
-            # job_title is not a field of hr.employee.public, but it is a field of hr.employee
-            employee_fields.append("job_title")
-        # HACK: fetch the employee fields from employees to retrieve hr.employee.public fields if no access to hr.employee
-        if len(self) > 0:
-            self.fetch([
-                field.field_name if isinstance(field, Store.Attr) else field
-                for field in employee_fields
-            ])
-        return employee_fields
+        return self.env["hr.employee.public"]._get_store_avatar_card_fields(target)
 
     @api.depends('bank_account_ids')
     def _compute_primary_bank_account_id(self):

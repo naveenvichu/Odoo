@@ -5,6 +5,7 @@ from pytz import timezone, UTC
 
 from odoo import api, fields, models, tools
 from odoo.tools import format_time
+from odoo.addons.mail.tools.discuss import Store
 
 
 class HrEmployeePublic(models.Model):
@@ -215,5 +216,16 @@ class HrEmployeePublic(models.Model):
               ON v.id = e.current_version_id
         )""" % (self._table, self._get_fields()))
 
-    def get_avatar_card_data(self, fields):
-        return self.read(fields)
+    def _get_store_avatar_card_fields(self, target):
+        return [
+            "company_id",
+            Store.One("department_id", ["name"]),
+            "hr_icon_display",
+            "job_title",
+            "name",
+            "show_hr_icon_display",
+            Store.One("user_id", ["share", Store.One("partner_id", "im_status")]),
+            "work_email",
+            Store.One("work_location_id", ["location_type", "name"]),
+            "work_phone",
+        ]

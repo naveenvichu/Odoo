@@ -67,3 +67,6 @@ class HrEmployeePublic(models.Model):
         })
         action['context'] = ctx
         return action
+
+    def _get_store_avatar_card_fields(self, target):
+        return [*super()._get_store_avatar_card_fields(target), "leave_date_to"]

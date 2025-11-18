@@ -1,6 +1,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from odoo import fields, models
+from odoo.addons.mail.tools.discuss import Store
 
 
 class HrEmployeePublic(models.Model):
@@ -11,3 +12,9 @@ class HrEmployeePublic(models.Model):
         domain=[('skill_type_id.active', '=', True)])
     current_employee_skill_ids = fields.One2many('hr.employee.skill', related='employee_id.current_employee_skill_ids')
     certification_ids = fields.One2many('hr.employee.skill', related='employee_id.certification_ids')
+
+    def _get_store_avatar_card_fields(self, target):
+        return [
+            *super()._get_store_avatar_card_fields(target),
+            Store.Many("employee_skill_ids", ["color", "display_name"]),
+        ]
