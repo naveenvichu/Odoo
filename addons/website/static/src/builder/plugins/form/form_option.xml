@@ -60,7 +60,8 @@
                         <t t-out="record.display_name"/>
                     </BuilderSelectItem>
                 </BuilderSelect>
-                <BuilderButton t-if="field.createAction" className="'fa fa-fw fa-plus'"
+                <BuilderButton t-if="field.createAction"
+                    className="`fa fa-fw fa-plus ${field.records.length ? '' : 'w-100 btn-success'}`"
                     title.translate="Create New"
                     action="'promptSaveRedirect'" actionParam="field.createAction"
                 />
