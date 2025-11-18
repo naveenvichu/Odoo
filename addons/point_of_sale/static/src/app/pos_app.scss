@@ -73,3 +73,6 @@ input::-webkit-inner-spin-button {
 .h-12{
     height: 12%;
 }
+.pos .o-overlay-container .o_popover { 
+    z-index: 10002;
+}
