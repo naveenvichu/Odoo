@@ -283,16 +283,7 @@ export class LinkPlugin extends Plugin {
         clean_for_save_handlers: ({ root }) => this.removeEmptyLinks(root),
         normalize_handlers: this.normalizeLink.bind(this),
         after_insert_handlers: this.handleAfterInsert.bind(this),
-
-        /** Overrides */
-        split_element_block_overrides: this.handleSplitBlock.bind(this),
-        insert_line_break_element_overrides: this.handleInsertLineBreak.bind(this),
-        delete_image_overrides: this.deleteImageLink.bind(this),
-        double_click_overrides: this.doubleClickLinkOverrides.bind(this),
-        triple_click_overrides: this.tripleClickButtonOverrides.bind(this),
-
-        /** Processors */
-        to_inline_code_processors: (node) => {
+        to_inline_code_handlers: (node) => {
             this.removeEmptyLinks(node);
             for (const btn of selectElements(node, "a.btn")) {
                 // Remove all attributes from the button link except "href"
@@ -301,6 +292,13 @@ export class LinkPlugin extends Plugin {
                 );
             }
         },
+
+        /** Overrides */
+        split_element_block_overrides: this.handleSplitBlock.bind(this),
+        insert_line_break_element_overrides: this.handleInsertLineBreak.bind(this),
+        delete_image_overrides: this.deleteImageLink.bind(this),
+        double_click_overrides: this.doubleClickLinkOverrides.bind(this),
+        triple_click_overrides: this.tripleClickButtonOverrides.bind(this),
     };
 
     setup() {
@@ -433,7 +431,7 @@ export class LinkPlugin extends Plugin {
     }
 
     isLinkAllowedOnSelection() {
-        if (this.getResource("link_compatible_selection_predicates").some((p) => p())) {
+        if (this.predicateAnyOf("link_compatible_selection_predicates")) {
             return true;
         }
         const targetedNodes = this.dependencies.selection.getTargetedNodes();
@@ -819,8 +817,9 @@ export class LinkPlugin extends Plugin {
             }
         } else {
             const closestLinkElement = closestElement(selection.anchorNode, "A");
-            const isLinkEditable = this.getResource("is_link_editable_predicates").some((p) =>
-                p(closestLinkElement)
+            const isLinkEditable = this.predicateAnyOf(
+                "is_link_editable_predicates",
+                closestLinkElement
             );
             if (closestLinkElement && closestLinkElement.isContentEditable) {
                 if (closestLinkElement !== this.linkInDocument || !this.currentOverlay.isOpen) {
@@ -858,7 +857,7 @@ export class LinkPlugin extends Plugin {
     }
 
     isUnremovable(linkEl) {
-        return this.getResource("unremovable_node_predicates").some((p) => p(linkEl));
+        return this.predicateAnyOf("unremovable_node_predicates", linkEl);
     }
 
     /**
@@ -1034,7 +1033,7 @@ export class LinkPlugin extends Plugin {
                 [...link.childNodes].some(isVisible) ||
                 !link.parentElement.isContentEditable ||
                 this.isUnremovable(link) ||
-                this.getResource("legit_empty_link_predicates").some((p) => p(link))
+                this.predicateAnyOf("legit_empty_link_predicates", link)
             ) {
                 continue;
             }

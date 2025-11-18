@@ -49,6 +49,9 @@ import { setElementContent } from "@web/core/utils/html";
  * @property { Editor['getResource'] } getResource
  * @property { Editor['dispatchTo'] } dispatchTo
  * @property { Editor['delegateTo'] } delegateTo
+ * @property { Editor['processThrough'] } processThrough
+ * @property { Editor['predicateAnyOf'] } predicateAnyOf
+ * @property { Editor['checkPredicates'] } checkPredicates
  */
 
 /**
@@ -197,8 +200,8 @@ export class Editor {
         for (const plugin of this.plugins) {
             plugin.setup();
         }
-        this.resources["normalize_handlers"].forEach((cb) => cb(this.editable));
-        this.resources["start_edition_handlers"].forEach((cb) => cb());
+        this.dispatchTo("normalize_handlers", this.editable);
+        this.dispatchTo("start_edition_handlers");
     }
 
     getDependencies(dependencies) {
@@ -263,6 +266,9 @@ export class Editor {
             getResource: this.getResource.bind(this),
             dispatchTo: this.dispatchTo.bind(this),
             delegateTo: this.delegateTo.bind(this),
+            processThrough: this.processThrough.bind(this),
+            predicateAnyOf: this.predicateAnyOf.bind(this),
+            checkPredicates: this.checkPredicates.bind(this),
         };
     }
 
@@ -324,6 +330,56 @@ export class Editor {
     delegateTo(resourceId, ...args) {
         return this.getResource(resourceId).some((fn) => fn(...args));
     }
+    /**
+     * Execute a series of functions that each process an item, and return its
+     * final value.
+     *
+     * This function is meant to enhance code readability by clearly expressing
+     * its intent.
+     *
+     * An item is processed by each processor in sequence, each processor
+     * returning the new value of the item. If a processor returns a falsy
+     * value, the item remains unchanged.
+     *
+     * Example:
+     * ```js
+     * const processedItem = this.processThrough("my_item_processors", item, arg1, arg2);
+     * ```
+     *
+     * @template {GlobalResourcesId} R
+     * @param {R} resourceId
+     * @param {Parameters<GlobalResources[R][0]>[0]} item The item to process.
+     * @param  {Parameters<GlobalResources[R][0]>} args The other arguments to pass to the processors.
+     * @returns {Parameters<GlobalResources[R][0]>[0]} The processed value of the item.
+     */
+    processThrough(resourceId, item, ...args) {
+        this.getResource(resourceId).forEach((processor) => {
+            item = processor(item, ...args) || item;
+        });
+        return item;
+    }
+    predicateAnyOf(resourceId, ...args) {
+        // 1 truthy value makes the whole true
+        return this.getResource(resourceId).some((p) => p(...args));
+    }
+    /**
+     * Test the given arguments against all the predicates registered under
+     * `resourceId` (which ends with "_predicates" by convention), and return
+     * true if any predicate returns `true` and none returns `false` (ignoring
+     * those that return `undefined`).
+     *
+     * @param {string} resourceId
+     * @param  {...any} args The arguments to pass to the predicates.
+     * @returns {boolean}
+     */
+    checkPredicate(resourceId, ...args) {
+        // 1 false value makes the whole false
+        // no result makes the whole undefined
+        const results = this.getResource(resourceId)
+            .map((predicate) => predicate(...args))
+            .filter((result) => result !== undefined);
+        return results.length ? results.every(Boolean) : undefined;
+    }
 
     getContent() {
         return this.getElContent().innerHTML;
@@ -331,7 +387,7 @@ export class Editor {
 
     getElContent() {
         const el = this.editable.cloneNode(true);
-        this.resources["clean_for_save_handlers"].forEach((cb) => cb({ root: el }));
+        this.dispatchTo("clean_for_save_handlers", { root: el });
         return el;
     }
 
