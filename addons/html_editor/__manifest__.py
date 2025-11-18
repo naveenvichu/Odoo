@@ -29,7 +29,6 @@ This addon provides an extensible, maintainable editor.
         ],
         'web.assets_backend': [
             ('include', 'html_editor.assets_editor'),
-            'html_editor/static/src/others/dynamic_placeholder_plugin.js',
             'html_editor/static/src/backend/**/*',
             'html_editor/static/src/fields/**/*',
             'html_editor/static/lib/vkbeautify/**/*',
@@ -50,6 +49,8 @@ This addon provides an extensible, maintainable editor.
             'html_editor/static/src/others/embedded_component*',
             'html_editor/static/src/others/qweb_picker*',
             'html_editor/static/src/others/qweb_plugin*',
+            'html_editor/static/src/others/dynamic_field/**/*',
+            'html_editor/static/src/others/dynamic_table/**/*',
             'html_editor/static/src/services/**/*',
             ('remove', 'html_editor/static/src/**/*.dark.scss'),
         ],
