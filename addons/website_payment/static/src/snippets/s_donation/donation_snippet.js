@@ -49,7 +49,8 @@ export class DonationSnippet extends Interaction {
         // TODO the "cached" parameters has no effect: the actual cache is not
         // initialized on the frontend side at the moment.
         // TODO Also it should be the third param of rpc, not the second one...
-        this.currency = await rpc("/website/get_current_currency", { cache: true });
+        debugger
+        this.currency = await rpc("/website/get_current_currency", {}, { cache: true });
     }
 
     start() {
