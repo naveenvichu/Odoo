@@ -1692,7 +1692,17 @@ header {
             }
         }
         border-radius: o-website-value('menu-border-radius') !important;
-        box-shadow: o-website-value('menu-box-shadow') !important;
+        
+        @if o-website-value('menu-shadow-class') == 'shadow' {
+            @extend .shadow;
+        } @else if o-website-value('menu-shadow-class') == 'shadow-sm' {
+            @extend .shadow-sm;
+        } @else if o-website-value('menu-shadow-class') == 'shadow-lg' {
+            @extend .shadow-lg;
+        } @else if o-website-value('menu-shadow-class') == 'o-shadow-custom' {
+            box-shadow: o-website-value('menu-box-shadow-style') !important;
+        }
+        
 
         &.o_header_force_no_radius {
             border-radius: 0 !important;

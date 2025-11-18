@@ -9,8 +9,9 @@
         withRoundCorner="this.domState.withRoundCorner"
     />
     <ShadowOption
+        setShadowClassAction="'setShadowClassHeader'"
         setShadowModeAction="'setShadowModeHeader'"
-        setCustomShadowAction="'setShadowHeader'"
+        setShadowStyleAction="'setShadowStyleHeader'"
     />
 </t>
 
