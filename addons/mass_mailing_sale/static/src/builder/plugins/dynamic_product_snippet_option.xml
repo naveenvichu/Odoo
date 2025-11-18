@@ -1,0 +1,64 @@
+<templates>
+    <t t-inherit="mass_mailing.massMailingDynamicSnippetOption" t-inherit-mode="extension">
+        <xpath expr="//div" position="after">
+            <BuilderRow label.translate="Select Products" t-if="getElementDataSnippetId() == '.s_dynamic_products'" id="dynamic_products_opt">
+                <t t-set="productTemplateFields" t-value="[
+                    'name',
+                    'description_sale',
+                    'categ_id',
+                    'standard_price',
+                    'list_price',
+                    'image_1024',
+                    'currency_id',
+                    'description_sale',
+                ]"/>
+                <BuilderMany2Many 
+                    model="'product.template'"
+                    action="'selectRecordsAction'"
+                    domain="[]"
+                    fields="['id', 'name']"
+                    actionParam="{
+                        model: 'product.template',
+                        fragmentTemplate: 'mass_mailing_sale.s_dynamic_products_fragment',
+                        fragmentFields: productTemplateFields,
+                    }"
+                />
+            </BuilderRow>
+        </xpath>
+    </t>
+
+    <t t-name="mass_mailing_sale.s_dynamic_products_fragment">
+        <div class="">
+            <div class="w-100 h-100 p-2 mb-2" t-att-data-product-id="id">
+                <span class="o_not_editable">
+                    <img class="img img-fluid o_mass_mailing_snippet_image w-100 o_editable_media"
+                        t-attf-src="/web/image/product.template/{{id}}/image_1024" t-attf-alt="{{name}} Image"
+                        t-attf-data-original-src="/web/image/product.template/{{id}}/image_1024"/>
+                </span>
+                <div class="o_product_information p-2" aria-label="Product information">
+                    <h3 class="title h6 text-break" t-out="name">Product Name</h3>
+                    <p class="text-muted" t-if="description_sale" t-out="description_sale"/>
+                </div>
+                <div class="o_product_information_footer p-2 text-muted" aria-label="Price information">
+                    <t t-set="currency_symbol" t-value="utils.getCurrency(currency_id[0]).symbol"/>
+                    <t t-set="currency_position" t-value="utils.getCurrency(currency_id[0]).position"/>
+                    <span class="mb-0 nowrap" style="font-weight: 600">
+                        <t t-if="currency_position == 'before'" t-out="currency_symbol"/>
+                        <t t-out="list_price"/>
+                        <t t-if="currency_position == 'after'" t-out="currency_symbol"/>
+                    </span>
+                    <del class="text-muted ms-1 me-1 mb-0 nowrap" t-if="standard_price">
+                        <t t-if="currency_position == 'before'" t-out="currency_symbol"/>
+                        <t t-out="standard_price"/>
+                        <t t-if="currency_position == 'after'" t-out="currency_symbol"/>
+                    </del>
+                    <div class="pt-2">
+                        <a class="w-100 d-block btn btn-primary text-center" href="#" target="_blank" role="button">
+                            See Product
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

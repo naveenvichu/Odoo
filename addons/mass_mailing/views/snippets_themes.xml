@@ -132,4 +132,10 @@
     </section>
 </template>
 
+<template id="s_dynamic_snippet" name="Dynamic Snippet">
+    <section t-attf-class="s_dynamic_snippet {{snippet_identifier}} {{snippet_class}}" t-attf-data-snippet-id=".{{snippet_identifier}}">
+        <t t-out="0"/>
+    </section>
+</template>
+
 </odoo>
