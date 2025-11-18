@@ -424,6 +424,7 @@ class ResUsers(models.Model):
                         "notification_type",
                         "share",
                         "signature",
+                        "tz",
                     ],
                 ),
                 settings=settings._res_users_settings_format(),

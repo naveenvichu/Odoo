@@ -1,7 +1,8 @@
-import { onWillStart } from "@odoo/owl";
+import { onWillStart, useState } from "@odoo/owl";
 import { useService } from "@web/core/utils/hooks";
 import { useOpenChat } from "@mail/core/web/open_chat_hook";
 import { AvatarCardPopover } from "@mail/discuss/web/avatar_card/avatar_card_popover";
+import { usePartnerTime } from "@mail/utils/common/hooks";
 
 export class AvatarCardResourcePopover extends AvatarCardPopover {
     static template = "resource_mail.AvatarCardResourcePopover";
@@ -24,12 +25,25 @@ export class AvatarCardResourcePopover extends AvatarCardPopover {
         this.orm = useService("orm");
         this.store = useService("mail.store");
         this.actionService = useService("action");
+        this.store = useService("mail.store");
         this.openChat = useOpenChat("res.users");
+        this.state = useState({ partnerData: "", partnerDateTime: "" });
         onWillStart(this.onWillStart);
+        const partnerPromise = (async () => {
+            await this.onWillStart();
+        })();
+        usePartnerTime(() => this.state.partnerData, this.state, partnerPromise);
     }
 
     async onWillStart() {
         [this.record] = await this.orm.call(this.props.recordModel, 'get_avatar_card_data', [[this.props.id], this.fieldNames], {});
+        const userId = this.record.user_id[0];
+        await this.store.fetchStoreData("avatar_card", {
+            id: userId,
+            model: "res.users",
+        });
+        const user = this.store["res.users"].get(userId);
+        this.state.partnerData = user?.partner_id || null;
         await Promise.all(this.loadAdditionalData());
     }
 
