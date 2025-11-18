@@ -46,6 +46,20 @@ class PosOrder(models.Model):
                 invoice_vals['partner_id'] = sale_orders[0].partner_invoice_id.id
         return invoice_vals
 
+    # def action_pos_order_paid(self):
+    #     res = super().action_pos_order_paid()
+    #     if any(p.payment_method_id._is_online_payment() for p in self.payment_ids):
+    #         sale_orders = self.lines.mapped('sale_order_origin_id')
+    #         for so in set(sale_orders.filtered(lambda s: s.state in ('draft', 'sent'))):
+    #             so.action_confirm()
+    #     return res
+    def action_pos_order_paid(self):
+        res = super().action_pos_order_paid()
+        sale_orders = self.lines.sale_order_origin_id
+        for so in sale_orders.filtered(lambda s: s.state in ('draft', 'sent')):
+            so.action_confirm()
+        return res
+
     @api.model
     def sync_from_ui(self, orders):
         data = super().sync_from_ui(orders)
@@ -82,11 +96,11 @@ class PosOrder(models.Model):
 
             so_lines = order.lines.mapped('sale_order_line_id')
 
-            if order.state != 'draft':
-                # confirm the unconfirmed sale orders that are linked to the sale order lines
-                sale_orders = so_lines.mapped('order_id')
-                for sale_order in sale_orders.filtered(lambda so: so.state in ['draft', 'sent']):
-                    sale_order.action_confirm()
+            # if order.state != 'draft':
+            #     # confirm the unconfirmed sale orders that are linked to the sale order lines
+            #     sale_orders = so_lines.mapped('order_id')
+            #     for sale_order in sale_orders.filtered(lambda so: so.state in ['draft', 'sent']):
+            #         sale_order.action_confirm()
 
             # update the demand qty in the stock moves related to the sale order line
             # flush the qty_delivered to make sure the updated qty_delivered is used when
