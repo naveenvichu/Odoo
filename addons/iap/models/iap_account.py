@@ -13,9 +13,12 @@ from odoo.modules import module
 from odoo.tools import get_lang
 from odoo.tools.urls import urljoin as url_join
 
+from odoo import Command
+
 _logger = logging.getLogger(__name__)
 
 DEFAULT_ENDPOINT = 'https://iap.odoo.com'
+DEFAULT_INTERNAL_ENDPOINT = 'https://www.odoo.com'
 
 
 class IapAccount(models.Model):
@@ -25,6 +28,7 @@ class IapAccount(models.Model):
     name = fields.Char()
     service_id = fields.Many2one('iap.service', required=True)
     service_name = fields.Char(related='service_id.technical_name')
+    service_price_description = fields.Char(related='service_id.price_description')
     service_locked = fields.Boolean(default=False)  # If True, the service can't be edited anymore
     description = fields.Char(related='service_id.description')
     account_token = fields.Char(
@@ -38,9 +42,13 @@ class IapAccount(models.Model):
 
     # Dynamic fields, which are received from iap server and set when loading the view
     balance = fields.Char(readonly=True)
-    warning_threshold = fields.Float("Email Alert Threshold")
+    warning_threshold = fields.Float("Email Alert Threshold", default=1.0)
     warning_user_ids = fields.Many2many('res.users', string="Email Alert Recipients")
     state = fields.Selection([('banned', 'Banned'), ('registered', "Registered"), ('unregistered', "Unregistered")], readonly=True)
+
+    # Auto-refill
+    auto_refill_threshold = fields.Float("Auto-refill Threshold", default=0.0)
+    auto_refill_pack_id = fields.Many2one('iap.service.pack', string="Auto-refill Pack")
 
     @api.constrains('warning_threshold', 'warning_user_ids')
     def validate_warning_alerts(self):
@@ -109,7 +117,6 @@ class IapAccount(models.Model):
         for token, information in accounts_information.items():
             information.pop('link_to_service_page', None)
             accounts = self.filtered(lambda acc: secrets.compare_digest(acc.sudo().account_token, token))
-
             for account in accounts:
                 # Default rounding of 4 decimal places to avoid large decimals
                 balance_amount = round(information['balance'], None if account.service_id.integer_balance else 4)
@@ -117,6 +124,20 @@ class IapAccount(models.Model):
 
                 account_info = self._get_account_info(account, balance, information)
                 account.with_context(disable_iap_update=True, tracking_disable=True).write(account_info)
+
+                service_information = information.get("service", {})
+                self.env['iap.service.pack'].search([('service_id', '=', account.service_id.id)]).unlink()
+                account.service_id.write({
+                    "description": service_information.get("description", ""),
+                    "price_description": service_information.get("price_description", ""),
+                    "pack_ids": [Command.create({
+                        "name": pack["name"],
+                        "credit": pack["credit"],
+                        "price": pack["price"],
+                        "service_id": account.service_id.id,
+                        "iap_service_pack_identifier": pack["id"],
+                    }) for pack in service_information.get("packs", [])],
+                })
 
     def _get_account_info(self, account_id, balance, information):
         return {
@@ -228,6 +249,24 @@ class IapAccount(models.Model):
                 account_token=self.sudo().account_token,
                 service_name=self.service_name,
             ),
+        }
+
+    def action_open_iap_account(self):
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': self._name,
+            'view_mode': 'form',
+            'res_id': self.id,
+            'target': 'self',
+        }
+
+    def action_manage_payment_method(self):
+        return {
+            "type": "ir.actions.act_url",
+            "url": self.env['ir.config_parameter'].sudo().get_str("iap.internal_endpoint", DEFAULT_INTERNAL_ENDPOINT) + "/my/payment_method?%s" % werkzeug.urls.url_encode({
+                "iap_account_token": self.sudo().account_token,
+                "iap_service_pack_id": self.auto_refill_pack_id.iap_service_pack_identifier,
+            }),
         }
 
     @api.model
