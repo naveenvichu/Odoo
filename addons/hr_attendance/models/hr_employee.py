@@ -1,9 +1,11 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 import pytz
+import math
 from dateutil.relativedelta import relativedelta
 
 from odoo import models, fields, api, exceptions, _
+from odoo.fields import Command
 
 
 class HrEmployee(models.Model):
@@ -162,6 +164,25 @@ class HrEmployee(models.Model):
             att = employee.last_attendance_id.sudo()
             employee.attendance_state = att and not att.check_out and 'checked_in' or 'checked_out'
 
+    def _calculate_employee_distance_from_workplace(self, lat, long, lat1, long1):
+        """ Calculate the Haversine distance between company's workplace and employee's check-in location.
+
+        See https://en.wikipedia.org/wiki/Haversine_formula.
+
+        :return: The distance between the employee and workplace (in meters).
+        :rtype: float
+        """
+        R = 6371 * 1000  # The radius of Earth.
+        dlat = math.radians(lat - lat1)
+        dlong = math.radians(long - long1)
+        arcsin = (
+            math.sin(dlat / 2) * math.sin(dlat / 2)
+            + math.cos(math.radians(lat1)) * math.cos(math.radians(lat))
+            * (math.sin(dlong / 2) * math.sin(dlong / 2))
+        )
+        distance = 2 * R * math.atan2(math.sqrt(arcsin), math.sqrt(1 - arcsin))
+        return distance
+
     def _attendance_action_change(self, geo_information=None):
         """ Check In/Check Out action
             Check In: create a new attendance record
@@ -177,6 +198,67 @@ class HrEmployee(models.Model):
                     'check_in': action_date,
                     **{'in_%s' % key: geo_information[key] for key in geo_information}
                 }
+                if self.company_id.geo_fence_attendance and vals['in_latitude'] and vals['in_longitude']:
+                    day_field = f"{vals['check_in'].strftime('%A').lower()}_location_id"
+                    assigned_loc = self[day_field]
+                    location_domain = [
+                        ('company_id', '=', self.company_id.id),
+                        ('workplace_latitude', '!=', False),
+                        ('workplace_longitude', '!=', False),
+                        ('workplace_radius', '>', 0),
+                    ]
+                    all_locations = self.env['hr.work.location'].search(location_domain)
+
+                    def get_distance(loc):
+                        """Compute distance from employee check-in to location."""
+                        return self._calculate_employee_distance_from_workplace(
+                            vals['in_latitude'], vals['in_longitude'],
+                            loc.workplace_latitude, loc.workplace_longitude,
+                        )
+
+                    valid_locs = [
+                        (loc, get_distance(loc))
+                        for loc in all_locations
+                        if loc.workplace_latitude and loc.workplace_longitude
+                        and get_distance(loc) <= loc.workplace_radius
+                    ]
+                    valid_locs.sort(key=lambda x: x[1])
+
+                    if not valid_locs:
+                        vals.update({
+                            'no_existing_location': True,
+                        })
+
+                    elif assigned_loc and get_distance(assigned_loc) <= assigned_loc.workplace_radius:
+                        vals.update({
+                            'attendance_loc_id': assigned_loc.id,
+                            'location_distance': get_distance(assigned_loc),
+                        })
+
+                    elif len(valid_locs) > 1:
+                        valid_ids = [loc.id for loc, _ in valid_locs]
+                        loc, dist = valid_locs[0]
+                        vals.update({
+                            'more_than_one_location': True,
+                            'valid_loc_ids': [Command.set(valid_ids)],
+                            'attendance_loc_id': loc.id,
+                        })
+
+                    elif assigned_loc and assigned_loc.id not in [loc.id for loc, _ in valid_locs]:
+                        loc, dist = valid_locs[0]
+                        vals.update({
+                            'attendance_loc_id': loc.id,
+                            'location_distance': dist,
+                            'outside_geo_fence': True,
+                        })
+
+                    else:
+                        loc, dist = valid_locs[0]
+                        vals.update({
+                            'attendance_loc_id': loc.id,
+                            'location_distance': dist,
+                        })
+
             else:
                 vals = {
                     'employee_id': self.id,
