@@ -1,9 +1,8 @@
 import { CallPreview } from "@mail/discuss/call/common/call_preview";
 
-import { Component, useState, useSubEnv } from "@odoo/owl";
+import { Component, useEffect, useState, useSubEnv } from "@odoo/owl";
 
 import { browser } from "@web/core/browser/browser";
-import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
 
 export class WelcomePage extends Component {
@@ -19,14 +18,35 @@ export class WelcomePage extends Component {
         this.rtc = useService("discuss.rtc");
         useSubEnv({ inWelcomePage: true });
         this.state = useState({
-            userName: this.store.self.name || _t("Guest"),
+            userName: this.store.self_user?.name || "",
+            activateCamera: 0,
+            activateMicrophone: 0,
             hasMicrophone: undefined,
             hasCamera: undefined,
         });
+        this.shouldShowPermissionDialog = true;
+        if (this.showCallPreview) {
+            useEffect(
+                (cameraPermission, microphonePermission) => {
+                    if (cameraPermission === "prompt" && this.shouldShowPermissionDialog) {
+                        this.rtc.showMediaPermissionDialog("camera");
+                        this.shouldShowPermissionDialog = false;
+                    }
+                    if (cameraPermission === "granted") {
+                        this.state.activateCamera++;
+                        this.shouldShowPermissionDialog = false;
+                    }
+                    if (microphonePermission === "granted") {
+                        this.state.activateMicrophone++;
+                    }
+                },
+                () => [this.rtc.cameraPermission, this.rtc.microphonePermission]
+            );
+        }
     }
 
     onKeydownInput(ev) {
-        if (ev.key === "Enter") {
+        if (ev.key === "Enter" && this.canJoin) {
             this.joinChannel();
         }
     }
@@ -43,8 +63,18 @@ export class WelcomePage extends Component {
         this.props.proceed?.();
     }
 
+    get canJoin() {
+        return (
+            this.store.self_user || (this.state.userName.trim() && this.state.userName.length <= 60)
+        );
+    }
+
     get noActiveParticipants() {
         return !this.store.discuss.thread.rtc_session_ids.length;
+    }
+
+    get showCallPreview() {
+        return this.store.discuss.thread.default_display_mode === "video_full_screen";
     }
 
     /** @param {{ microphone?: boolean, camera?: boolean }} settings */
