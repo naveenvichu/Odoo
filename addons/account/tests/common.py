@@ -1087,11 +1087,10 @@ class AccountTestInvoicingCommon(ProductCommon):
             xml_element: str | bytes | etree._Element,
             test_name: str,
             subfolder='',
-            prepend_module_name=True,
             sort_attributes=True,
     ):
         optional_subfolder = f"{subfolder}/" if subfolder else ''
-        file_name = f"{self.test_module}_{test_name}.xml" if prepend_module_name else f"{test_name}.xml"
+        file_name = f"{test_name}.xml"
         test_file_path = file_path(
             f"{self.test_module}/tests/test_files/{optional_subfolder}{file_name}",
             check_exists=False,

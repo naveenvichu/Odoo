@@ -82,7 +82,6 @@ class TestUblBis3(AccountTestInvoicingCommon):
             invoice.ubl_cii_xml_id.raw,
             filename,
             subfolder='bis3',
-            prepend_module_name=False,
         )
 
     def assert_same_invoice(self, invoice1, invoice2, **invoice_kwargs):
@@ -131,7 +130,7 @@ class TestUblBis3(AccountTestInvoicingCommon):
         })
         invoice.action_post()
         actual_content, _dummy = self.env['account.edi.xml.ubl_bis3'].with_context(lang='en_US')._export_invoice(invoice)
-        self.assert_xml(actual_content, 'test_invoice', subfolder='bis3', prepend_module_name=False)
+        self.assert_xml(actual_content, 'test_invoice', subfolder='bis3')
 
     def test_product_code_and_barcode(self):
         self.setup_partner_as_be1(self.env.company.partner_id)
