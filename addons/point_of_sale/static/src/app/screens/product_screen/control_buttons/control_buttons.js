@@ -21,7 +21,6 @@ export class ControlButtons extends Component {
     static props = {
         showRemainingButtons: { type: Boolean, optional: true },
         onClickMore: { type: Function, optional: true },
-        close: { type: Function, optional: true },
     };
     static defaultProps = {
         showRemainingButtons: false,
@@ -159,4 +158,14 @@ export class ControlButtonsPopup extends Component {
     static props = {
         close: Function,
     };
+
+    close(event) {
+        // Close only if clicked outside the modal or click on a button
+        // Disabled buttons wont be in the target.closest since they have pointer-events: none
+        const modalContent = event.target.closest(".modal-content.control_buttons_popup");
+        const button = event.target.closest(".control_buttons_popup .btn");
+        if (!modalContent || button) {
+            this.props.close();
+        }
+    }
 }
