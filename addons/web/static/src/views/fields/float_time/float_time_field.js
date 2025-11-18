@@ -29,9 +29,10 @@ export class FloatTimeField extends Component {
     }
 
     get formattedValue() {
-        return formatFloatTime(this.props.record.data[this.props.name], {
+        const v = formatFloatTime(this.props.record.data[this.props.name], {
             displaySeconds: this.props.displaySeconds,
         });
+        return v;
     }
 }
 
