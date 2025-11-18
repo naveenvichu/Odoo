@@ -22,6 +22,12 @@ class PaymentWizardCopyClipboardButtonField extends CopyClipboardButtonField {
 const paymentWizardCopyClipboardButtonField = {
     ...copyClipboardButtonField,
     component: PaymentWizardCopyClipboardButtonField,
+    extractProps: (fieldInfo, dynamicInfo) => {
+        return {
+            ...copyClipboardButtonField.extractProps(fieldInfo, dynamicInfo),
+            string: fieldInfo.string,
+        };
+    },
 };
 
 registry
