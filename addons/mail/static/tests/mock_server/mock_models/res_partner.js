@@ -106,7 +106,10 @@ export class ResPartner extends webModels.ResPartner {
             [["name", "ilike", search || ""]],
             makeKwArgs({ limit: limit || 8 })
         );
-        store.add("res.role", this.env["res.role"]._read_format(roleIds, ["name"], false));
+        store.add(
+            "res.role",
+            this.env["res.role"]._read_format(roleIds, ["name", "user_ids_count"], false)
+        );
 
         return store.get_result();
     }
@@ -180,7 +183,10 @@ export class ResPartner extends webModels.ResPartner {
             [["name", "ilike", searchLower || ""]],
             makeKwArgs({ limit: limit || 8 })
         );
-        store.add("res.role", this.env["res.role"]._read_format(roleIds, ["name"], false));
+        store.add(
+            "res.role",
+            this.env["res.role"]._read_format(roleIds, ["name", "user_ids_count"], false)
+        );
         return store.get_result();
     }
 
