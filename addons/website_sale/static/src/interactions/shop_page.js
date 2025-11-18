@@ -58,11 +58,11 @@ export class ShopPage extends Interaction {
         for (const filter of filters) {
             if (filter.value) {
                 if (filter.name === 'attribute_value') {
-                    // Group attribute value ids by attribute id.
-                    const [attributeId, attributeValueId] = filter.value.split('-');
-                    const valueIds = attributeValues.get(attributeId) ?? new Set();
-                    valueIds.add(attributeValueId);
-                    attributeValues.set(attributeId, valueIds);
+                    // Group attribute values by attribute.
+                    const [attribute, attributeValue] = filter.value.split('/');
+                    const values = attributeValues.get(attribute) ?? new Set();
+                    values.add(attributeValue);
+                    attributeValues.set(attribute, values);
                 } else if (filter.name === 'tags') {
                     tags.add(filter.value);
                 }
@@ -71,9 +71,9 @@ export class ShopPage extends Interaction {
         const url = new URL(form.action);
         const searchParams = url.searchParams;
         // Aggregate all attribute values belonging to the same attribute into a single
-        // `attribute_values` search param.
+        // `attr-...` search param.
         for (const entry of attributeValues.entries()) {
-            searchParams.append('attribute_values', `${entry[0]}-${[...entry[1]].join(',')}`);
+            searchParams.set(`attr-${entry[0]}`, [...entry[1]].join(','));
         }
         // Aggregate all tags into a single `tags` search param.
         if (tags.size) {

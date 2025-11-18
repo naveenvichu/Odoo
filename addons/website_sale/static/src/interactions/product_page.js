@@ -175,20 +175,26 @@ export class ProductPage extends Interaction {
      */
     _applySearchParams() {
         let params = new URLSearchParams(window.location.search);
-        let attributeValues = params.get('attribute_values')
-        if (!attributeValues) {
-            // TODO remove in 20 (or later): hash support of attribute values
-            params = new URLSearchParams(window.location.hash.substring(1));
-            attributeValues = params.get('attribute_values')
+        let attributeValueIds = Array.from(params.entries())
+            .filter(([pa, _]) => pa.startsWith('attr-'))
+            .map(([_, pav]) => wSaleUtils.unslug(pav));
+        if (!attributeValueIds) {
+            // TODO: remove support for `attribute_values` param in version 20 (or later).
+            let attributeValues = params.get('attribute_values');
+            if (!attributeValues) {
+                params = new URLSearchParams(window.location.hash.substring(1));
+                attributeValues = params.get('attribute_values');
+            }
+            attributeValueIds = attributeValues?.split(',')?.map(parseInt) ?? [];
         }
-        if (attributeValues) {
-            const attributeValueIds = attributeValues.split(',');
+        attributeValueIds = attributeValueIds.filter(Boolean);
+        if (attributeValueIds.length) {
             const inputs = document.querySelectorAll(
                 'input.js_variant_change, select.js_variant_change option'
             );
             let combinationChanged = false;
             inputs.forEach(element => {
-                if (attributeValueIds.includes(element.dataset.attributeValueId)) {
+                if (attributeValueIds.includes(parseInt(element.dataset.attributeValueId))) {
                     if (element.tagName === 'INPUT' && !element.checked) {
                         element.checked = true;
                         combinationChanged = true;

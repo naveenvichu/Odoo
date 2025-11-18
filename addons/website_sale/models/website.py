@@ -1006,6 +1006,8 @@ class Website(models.Model):
         """ Return whether the current user is allowed to access eCommerce-related content. """
         return not (self.env.user._is_public() and self.ecommerce_access == 'logged_in')
 
+    # TODO(loti): override probably no longer needed, bc we don't really care about canonical URLs
+    # of deprecated product page URLs (i.e. with a 301 redirect).
     def _get_canonical_url(self):
         """ Override of `website` to customize the canonical URL for product pages.
 
@@ -1019,12 +1021,13 @@ class Website(models.Model):
             rule = self.env['ir.http']._match(canonical_url.path)[0].rule
         except NotFound:
             rule = None
-        if rule == (
-            '/shop/<model("product.public.category"):category>/<model("product.template"):product>'
-        ):
-            path_parts = canonical_url.path.split('/')
-            path_parts.pop(2)
-            canonical_url = canonical_url.replace(path='/'.join(path_parts))
+        if rule in [
+            '/shop/<model("product.template"):product>',
+            '/shop/<model("product.public.category"):category>/<model("product.template"):product>',
+        ]:
+            product_slug = canonical_url.path.split('/')[-1]
+            path = f'shop/product/{product_slug}'
+            canonical_url = canonical_url.replace(path=path)
         return canonical_url.to_url()
 
     def _get_snippet_defaults(self, snippet):
