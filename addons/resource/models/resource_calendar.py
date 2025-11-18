@@ -417,13 +417,19 @@ class ResourceCalendar(models.Model):
                                 allocate_hours = min(max_hours_per_day, remaining_hours)
                                 remaining_hours -= allocate_hours
 
-                                # Create interval centered at 12:00 PM
-                                midpoint = tz.localize(datetime.combine(current_day, time(12, 0)))
-                                start_time = midpoint - timedelta(hours=allocate_hours / 2)
-                                end_time = midpoint + timedelta(hours=allocate_hours / 2)
+                                day_start = tz.localize(datetime.combine(current_day, time.min))
+                                day_end = tz.localize(datetime.combine(current_day, time.max))
+                                period_start = max(start_datetime, day_start)
+                                period_end = min(end_datetime, day_end)
+
+                                # Create interval centered around the middle of the current_day period
+                                midpoint = period_start + (period_end - period_start) / 2
+                                actual_hours = min(allocate_hours, (period_end - period_start).total_seconds() / 3600)
+                                start_time = midpoint - timedelta(hours=actual_hours / 2)
+                                end_time = midpoint + timedelta(hours=actual_hours / 2)
 
                                 dummy_attendance = self.env['resource.calendar.attendance'].new({
-                                    'duration_hours': allocate_hours,
+                                    'duration_hours': actual_hours,
                                     'duration_days': 1,
                                 })
 
