@@ -34,9 +34,53 @@ wTourUtils.registerWebsitePreviewTour(
             trigger: "a:contains('Videos')",
         },
         {
+            content: "Enter text in video link input to enable add button",
+            trigger: "#o_video_text",
+            run: "text https://youtu.be/nbso3NVz3p8",
+        },
+        {
+            content: "Wait for add button to be enabled",
+            trigger: ".modal-footer button:contains('Add'):not([disabled])",
+            run: () => {},
+        },
+        {
+            content: "Remove video link",
+            trigger: "#o_video_text",
+            run() {
+                const inputEl = this.$anchor[0];
+                inputEl.value = "";
+                inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+            },
+        },
+        {
+            content: "Video input field should be not be in valid state",
+            trigger: "#o_video_text:not(.is-valid)",
+            run: () => {},
+        },
+        {
+            content: "Check that the preview is not shown",
+            trigger: ".media_iframe_video:not(:has(iframe))",
+            run: () => {}, // This is a check.
+        },
+        {
+            content: "Wait for add button to be disabled",
+            trigger: ".modal-footer button:contains('Add')",
+            run: () => {
+                const addButton = this.$anchor[0];
+                if (!addButton.hasAttribute("disabled")) {
+                    throw new Error("Add button is not disabled!");
+                }
+            },
+        },
+        {
             content: "Enter video link",
             trigger: "#o_video_text",
             run: "text https://youtu.be/nbso3NVz3p8",
+        },
+        {
+            content: "Wait for valid state",
+            trigger: "#o_video_text.is-valid",
+            run: () => {},
         },
         {
             content: "Check video is preview",
