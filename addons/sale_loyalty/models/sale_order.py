@@ -108,6 +108,8 @@ class SaleOrder(models.Model):
             points_per_coupon[line.coupon_id]['cost'] += line.points_cost
 
         create_values = []
+        compensation_records = []
+        reward_records = []
         base_values = {
             'order_id': self.id,
             'order_model': self._name,
@@ -121,9 +123,33 @@ class SaleOrder(models.Model):
                 'card_id': coupon.id,
                 'used': cost,
                 'issued': issued,
+                'available_issued_points': issued,
             })
+            if cost:
+                # for redemption of loyalty points used as reward
+                reward_records.append({
+                    'card_id': coupon.id,
+                    'points_to_redeem': cost,
+                })
+            if issued and coupon.points < 0:
+                # for compensating the negative card balance to cover debt
+                compensation_records.append({
+                    'card_id': coupon.id,
+                    'points_to_redeem': abs(coupon.points),
+                })
 
-        self.env['loyalty.history'].create(create_values)
+        loyalty_history = self.env['loyalty.history']
+        created_lines = loyalty_history.create(create_values)
+
+        for history_line in created_lines:
+            for record in reward_records + compensation_records:
+                if record['card_id'] == history_line.card_id.id:
+                    record['redeemer_history_line_id'] = history_line.id
+
+        if reward_records:
+            loyalty_history.redeem_loyalty_points(reward_records)
+        if compensation_records:
+            loyalty_history.compensate_existing_debts(compensation_records)
 
     def _get_no_effect_on_threshold_lines(self):
         """Return the lines that have no effect on the minimum amount to reach."""
@@ -164,7 +190,8 @@ class SaleOrder(models.Model):
             lambda pe: pe.coupon_id.program_id.applies_on == 'current' and pe.coupon_id not in reward_coupons
         ).coupon_id.sudo().unlink()
         # Add/remove the points to our coupons
-        for coupon, change in self.filtered(lambda s: s.state != 'sale')._get_point_changes().items():
+        for coupon, points in self.filtered(lambda s: s.state != 'sale')._get_point_changes().items():
+            change = points['issued'] - points['used']
             coupon.points += change
         res = super().action_confirm()
         # Prioritize any action from super()
@@ -185,24 +212,102 @@ class SaleOrder(models.Model):
     def _action_cancel(self):
         previously_confirmed = self.filtered(lambda s: s.state == 'sale')
         res = super()._action_cancel()
+        loyalty_history = self.env['loyalty.history']
+        history_lines_mapping = self.env['loyalty.history.link'].sudo()
+        today = fields.Date.today()
 
-        order_history_lines = self.env['loyalty.history'].search([
-            ('order_model', '=', self._name),
-            ('order_id', 'in', previously_confirmed.ids),
-        ])
-        if order_history_lines:
-            order_history_lines.sudo().unlink()
-
-        # Add/remove the points to our coupons
-        for coupon, changes in previously_confirmed.filtered(
-            lambda s: s.state != 'sale'
+        for coupon, points in previously_confirmed.filtered(
+            lambda s: s.state != 'sale',
         )._get_point_changes().items():
-            coupon.points -= changes
-        # Remove any rewards
+
+            issued_points = points['issued']
+            used_points = points['used']
+            net_changes = issued_points - used_points
+
+            order_history_lines = loyalty_history.with_context(active_test=False).search([
+                ('card_id', '=', coupon.id),
+                ('order_model', '=', self._name),
+                ('order_id', 'in', previously_confirmed.ids),
+            ])
+
+            order_history_lines = order_history_lines.sorted(key=lambda l: l.id)
+            for order_history_line in order_history_lines:
+                is_expired = (
+                    order_history_line.expiration_date
+                    and order_history_line.expiration_date < today
+                )
+
+                issuer_mappings = history_lines_mapping.search([('issuer_line_id', '=', order_history_line.id)])
+
+                redeemer_lines_being_cancelled = loyalty_history.with_context(active_test=False).search([
+                    ('order_id', 'in', previously_confirmed.ids),
+                    ('order_model', '=', self._name),
+                ]).ids
+
+                dependent_redeemers = {}
+                for map in issuer_mappings:
+                    rid = map.redeemer_line_id.id
+                    if rid in redeemer_lines_being_cancelled:
+                        continue
+                    dependent_redeemers[rid] = dependent_redeemers.get(rid, 0.0) + m.points
+
+                expired_refund_amount = 0.0
+                if used_points > 0:
+                    expired_refund_amount = loyalty_history.refund_points_to_used_lines(
+                        card_id=coupon.id,
+                        points_to_refund=used_points,
+                        redeemer_line_id=order_history_line.id,
+                    )
+
+                new_debts_created = 0.0
+
+                for rid, needed in dependent_redeemers.items():
+                    if needed <= 0:
+                        continue
+
+                    # Get initial debt state for this redeemer
+                    initial_debts = history_lines_mapping.search([
+                        ('issuer_line_id', '=', False),
+                        ('redeemer_line_id', '=', rid),
+                    ])
+                    initial_debt_total = sum(d.points for d in initial_debts)
+
+                    # Try to reassign to other issuers
+                    loyalty_history.redeem_loyalty_points([{
+                        'card_id': coupon.id,
+                        'points_to_redeem': needed,
+                        'redeemer_history_line_id': rid,
+                        'exclude_issuer_ids': [order_history_line.id],
+                    }])
+
+                    # Check if new debt was created
+                    final_debts = history_lines_mapping.search([
+                        ('issuer_line_id', '=', False),
+                        ('redeemer_line_id', '=', rid),
+                    ])
+                    final_debt_total = sum(d.points for d in final_debts)
+                    new_debt_for_this_redeemer = final_debt_total - initial_debt_total
+                    new_debts_created += new_debt_for_this_redeemer
+
+                # After redeem attempts, remove original mappings that pointed to this issuer
+                issuer_mappings = history_lines_mapping.search([('issuer_line_id', '=', order_history_line.id)])
+                for map in issuer_mappings:
+                    map.unlink()
+
+                order_history_line.sudo().unlink()
+
+                if not is_expired:
+                    adjusted_net_changes = net_changes + expired_refund_amount
+                    coupon.points -= adjusted_net_changes
+                else:
+                    refunded_to_other_issuers = max(0.0, used_points - expired_refund_amount)
+                    coupon.points += refunded_to_other_issuers
+                    coupon.points += new_debts_created
+
         self.order_line.filtered(lambda l: l.is_reward_line).unlink()
         self.coupon_point_ids.coupon_id.sudo().filtered(
-            lambda c: not c.program_id.is_nominative and c.order_id in self and not c.use_count)\
-            .unlink()
+            lambda c: not c.program_id.is_nominative and c.order_id in self and not c.use_count
+        ).unlink()
         self.coupon_point_ids.unlink()
         return res
 
@@ -759,17 +864,17 @@ class SaleOrder(models.Model):
 
     def _get_point_changes(self):
         """
-        Returns the changes in points per coupon as a dict.
+        Returns the issued and used points per coupon as a dict.
 
         Used when validating/cancelling an order
         """
-        points_per_coupon = defaultdict(lambda: 0)
+        points_per_coupon = defaultdict(lambda: {'issued': 0, 'used': 0})
         for coupon_point in self.coupon_point_ids:
-            points_per_coupon[coupon_point.coupon_id] += coupon_point.points
+            points_per_coupon[coupon_point.coupon_id]['issued'] += coupon_point.points
         for line in self.order_line:
             if not line.reward_id or not line.coupon_id:
                 continue
-            points_per_coupon[line.coupon_id] -= line.points_cost
+            points_per_coupon[line.coupon_id]['used'] += line.points_cost
         return points_per_coupon
 
     def _get_real_points_for_coupon(self, coupon, post_confirm=False):
@@ -810,7 +915,7 @@ class SaleOrder(models.Model):
 
     def _update_loyalty_history(self, coupon_id, points):
         self.ensure_one()
-        order_coupon_history = self.env['loyalty.history'].search([
+        order_coupon_history = self.env['loyalty.history'].with_context(active_test=False).search([
             ('card_id', '=', coupon_id.id),
             ('order_model', '=', self._name),
             ('order_id', '=', self.id),
@@ -818,6 +923,10 @@ class SaleOrder(models.Model):
         order_coupon_history.update({
             'used': order_coupon_history.used + points,
         })
+        order_coupon_history.redeem_loyalty_points([{
+            'card_id': coupon_id.id,
+            'points_to_redeem': points,
+        }])
 
     def _remove_program_from_points(self, programs):
         self.coupon_point_ids.filtered(lambda p: p.coupon_id.program_id in programs).sudo().unlink()
