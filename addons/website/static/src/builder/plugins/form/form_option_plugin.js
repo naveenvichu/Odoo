@@ -248,6 +248,7 @@ export class FormOptionPlugin extends Plugin {
         if (field.records) {
             return field.records;
         }
+        const order = field.orderBy ? { order: field.orderBy } : {};
         if (field._property && field.type === "tags") {
             // Convert tags to records to avoid added complexity.
             // Tag ids need to escape "," to be able to recover their value on
@@ -257,9 +258,12 @@ export class FormOptionPlugin extends Plugin {
                 display_name: tag[1],
             }));
         } else if (field._property && field.comodel) {
-            field.records = await this.services.orm.searchRead(field.comodel, field.domain || [], [
+            field.records = await this.services.orm.searchRead(
+                field.comodel,
+                field.domain || [],
                 "display_name",
-            ]);
+                order
+            );
         } else if (field.type === "selection") {
             // Set selection as records to avoid added complexity.
             field.records = field.selection.map((el) => ({
@@ -271,7 +275,8 @@ export class FormOptionPlugin extends Plugin {
             field.records = await this.services.orm.searchRead(
                 field.relation,
                 field.domain || [],
-                fieldNames
+                fieldNames,
+                order
             );
             if (field.fieldName) {
                 field.records.forEach((r) => (r["display_name"] = r[field.fieldName]));
@@ -973,15 +978,28 @@ export class AddActionFieldAction extends BuilderAction {
         }
         if (value) {
             return value;
+        } else if (params.fieldName === "project_id") {
+            return "";
         } else {
             return params.isSelect ? "0" : "";
         }
     }
-    isApplied({ editingElement, params, value }) {
-        const currentValue = this.getValue({
-            editingElement,
-            params,
-        });
+    async isApplied({ editingElement, params, value }) {
+        let currentValue = this.getValue({ editingElement, params });
+
+        if (!currentValue && params.fieldName === "project_id") {
+            const models = await this.dependencies.websiteFormOption.fetchModels(editingElement);
+            const activeForm = models.find((m) => m.website_form_key === "create_task");
+            const formInfo = await this.dependencies.websiteFormOption.prepareFormModel(
+                editingElement,
+                activeForm
+            );
+
+            if (formInfo?.fields[0]?.records.length) {
+                currentValue = formInfo.fields[0].records[0].id.toString();
+            }
+        }
+
         return currentValue === value;
     }
 }
