@@ -1,22 +1,19 @@
-import { Interaction } from '@web/public/interaction';
-import { registry } from '@web/core/registry';
+import { Interaction } from "@web/public/interaction";
+import { registry } from "@web/core/registry";
 
 export class ProductVariantPreview extends Interaction {
-    static selector = '.o_wsale_attribute_previewer';
+    static selector = "#o_wsale_products_grid";
+
     dynamicContent = {
         _window: {
-            't-on-resize': this.debounced(this._updateVariantPreview, 250),
+            "t-on-resize": this.debounced(this.updateVariantPreview, 250),
         },
     };
 
     setup() {
-        this.ptavs = this.el.querySelectorAll('.o_product_variant_preview');
-        this.hiddenCountSpan = this.el.querySelector('span[name="hidden_ptavs_count"]');
-        this.ptavCount = this.ptavs.length + Number(this.el.dataset.hiddenPtavCount ?? 0);
-        this.displayedPTAVCount = 0;
         // Class `gap-1` on parent adds 4px margin for each ptav.
         this.margin = 4;
-        this._updateVariantPreview();
+        this.updateVariantPreview();
     }
 
     /**
@@ -27,23 +24,21 @@ export class ProductVariantPreview extends Interaction {
      *
      * @returns {void}
      */
-    _resetDisplay() {
-        for (const child of this.el.children) {
-            child.classList.add('d-none');
+    _resetDisplay(attributePreviewer) {
+        for (const child of attributePreviewer.children) {
+            child.classList.add("d-none");
         }
     }
 
     /**
-     * Updates the span to include the correct number of hidden PTAVs and return the
-     * new width of the element.
+     * Updates the span to include the correct number of hidden PTAVs.
      *
-     * @returns {Number}
+     * @returns {void}
      */
-    _updateAndGetHiddenPTAVsWidth() {
-        const hiddenPTAVCount = this.ptavCount - this.displayedPTAVCount;
-        this.hiddenCountSpan.firstElementChild.textContent = `+${hiddenPTAVCount}`;
-        this.hiddenCountSpan.classList.remove('d-none');
-        return this.hiddenCountSpan.offsetWidth + this.margin * 2;
+    _updateHiddenPTAVsCount(hiddenCountSpan, ptavCount, displayedPTAVCount) {
+        const hiddenPTAVCount = ptavCount - displayedPTAVCount;
+        hiddenCountSpan.firstElementChild.textContent = `+${hiddenPTAVCount}`;
+        hiddenCountSpan.classList.remove("d-none");
     }
 
     /**
@@ -55,14 +50,16 @@ export class ProductVariantPreview extends Interaction {
      *
      * @returns {void}
      */
-    _showHiddenPTAVsElement(currentPTAV, remainingSpace) {
-        let hiddenCountSpanWidth = this._updateAndGetHiddenPTAVsWidth();
+    _showHiddenPTAVsElement(
+        currentPTAV, remainingSpace, ptavCount, displayedPTAVCount,
+        offsetWidthPTAVS, hiddenCountSpan, hiddenCountSpanWidth,
+    ) {
+        this._updateHiddenPTAVsCount(hiddenCountSpan, ptavCount, displayedPTAVCount);
         while (currentPTAV && hiddenCountSpanWidth >= remainingSpace) {
-            const currentPTAVWidth = currentPTAV.offsetWidth;
             currentPTAV.classList.add("d-none");
-            this.displayedPTAVCount--;
-            hiddenCountSpanWidth = this._updateAndGetHiddenPTAVsWidth();
-            remainingSpace += currentPTAVWidth;
+            displayedPTAVCount--;
+            this._updateHiddenPTAVsCount(hiddenCountSpan, ptavCount, displayedPTAVCount);
+            remainingSpace += offsetWidthPTAVS.get(currentPTAV);
             currentPTAV = currentPTAV.previousElementSibling;
         }
     }
@@ -75,30 +72,90 @@ export class ProductVariantPreview extends Interaction {
      *
      * @returns {void}
      */
-    _updateVariantPreview() {
-        this._resetDisplay();
-        const containerWidth = this.el.offsetWidth;
+    _updateVariantPreview(
+        attributePreviewer, containerWidth, ptavs, hiddenCountSpan, ptavCount, offsetWidthPTAVS,
+        hiddenCountSpanWidth
+    ) {
+        this._resetDisplay(attributePreviewer);
         let usedWidth = 0;
-        this.displayedPTAVCount = 0;
-        for (const ptav of this.ptavs) {
-            // Remove d-none to be able to get width.
-            ptav.classList.remove('d-none');
-            usedWidth += ptav.offsetWidth + this.margin;
-            this.displayedPTAVCount++;
+        let displayedPTAVCount = 0;
+        for (const ptav of ptavs) {
+            ptav.classList.remove("d-none");
+            usedWidth += offsetWidthPTAVS.get(ptav) + this.margin;
+            displayedPTAVCount++;
             const remainingSpace = containerWidth - usedWidth;
-            const isLastPTAV = ptav === this.ptavs[this.ptavs.length - 1];
-            const hasHiddenPtavs = isLastPTAV && this.ptavCount > this.displayedPTAVCount;
+            const isLastPTAV = ptav === ptavs[ptavs.length - 1];
+            const hasHiddenPtavs = isLastPTAV && ptavCount > displayedPTAVCount;
             if (usedWidth >= containerWidth || hasHiddenPtavs) {
-                this._showHiddenPTAVsElement(ptav, remainingSpace);
+                this._showHiddenPTAVsElement(
+                    ptav, remainingSpace, ptavCount, displayedPTAVCount, offsetWidthPTAVS,
+                    hiddenCountSpan, hiddenCountSpanWidth,
+                );
                 break;
             }
         }
     }
+
+    /**
+     * Schedules and batches updates for all active `ProductVariantPreview` instances
+     * to refresh their variant previews efficiently.
+     * Uses `requestAnimationFrame` to ensure that updates occur in sync with the browser’s
+     * rendering cycle, preventing redundant or frequent recalculations (trigger by offsetWidth).
+     */
+    updateVariantPreview() {
+        const attributePreviewers = this.el.querySelectorAll(".o_wsale_attribute_previewer");
+        const updateAllVariantPreview = this.protectSyncAfterAsync(() => {
+            const attributePreviewerValues = new Map();
+            for (const attributePreviewer of attributePreviewers) {
+                this._resetDisplay(attributePreviewer);
+            }
+
+            for (const attributePreviewer of attributePreviewers) {
+                const ptavs = attributePreviewer.querySelectorAll(".o_product_variant_preview");
+                attributePreviewerValues.set(
+                    attributePreviewer,
+                    {
+                        containerWidth: attributePreviewer.offsetWidth,
+                        ptavs: ptavs,
+                        hiddenCountSpan: attributePreviewer.querySelector("span[name='hidden_ptavs_count']"),
+                        ptavCount: ptavs.length + Number(attributePreviewer.dataset.hiddenPtavCount ?? 0),
+                        offsetWidthPTAVS: new Map(),
+                        hiddenCountSpanWidth: 0,
+                    },
+                );
+            }
+
+            for (const attributePreviewer of attributePreviewers) {
+                const currentValues = attributePreviewerValues.get(attributePreviewer);
+                for (const ptav of currentValues.ptavs) {
+                    ptav.classList.remove("d-none");
+                }
+                currentValues.hiddenCountSpan.firstElementChild.textContent = `+${currentValues.ptavCount}`;
+                currentValues.hiddenCountSpan.classList.remove("d-none");
+            }
+
+            for (const attributePreviewer of attributePreviewers) {
+                const currentValues = attributePreviewerValues.get(attributePreviewer);
+                for (const ptav of currentValues.ptavs) {
+                    currentValues.offsetWidthPTAVS.set(ptav, ptav.offsetWidth);
+                }
+                currentValues.hiddenCountSpanWidth = currentValues.hiddenCountSpan.offsetWidth + this.margin * 2;
+            }
+
+            for (const attributePreviewer of attributePreviewers) {
+                this._updateVariantPreview(
+                    attributePreviewer,
+                    ...Object.values(attributePreviewerValues.get(attributePreviewer))
+                );
+            }
+        });
+        requestAnimationFrame(updateAllVariantPreview);
+    }
 }
 
 registry
-    .category('public.interactions')
-    .add('website_sale.product_variant_preview', ProductVariantPreview);
+    .category("public.interactions")
+    .add("website_sale.product_variant_preview", ProductVariantPreview);
 
 registry
     .category("public.interactions.edit")
