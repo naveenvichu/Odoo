@@ -32,6 +32,9 @@ import { VisibilityPlugin } from "./visibility_plugin";
 import { FieldChangeReplicationPlugin } from "./field_change_replication_plugin";
 import { BuilderContentEditablePlugin } from "./builder_content_editable_plugin";
 import { ImageFieldPlugin } from "@html_builder/plugins/image_field_plugin";
+import { ImageFormatOptionPlugin } from "@html_builder/plugins/image/image_format_option_plugin";
+import { ImageShapeOptionPlugin } from "@html_builder/plugins/image/image_shape_option_plugin";
+import { ImageToolOptionPlugin } from "@html_builder/plugins/image/image_tool_option_plugin";
 import { MonetaryFieldPlugin } from "@html_builder/plugins/monetary_field_plugin";
 import { Many2OneOptionPlugin } from "@html_builder/plugins/many2one_option_plugin";
 
@@ -52,17 +55,35 @@ export const MAIN_PLUGINS = [
         [...MAIN_EDITOR_PLUGINS, ...NO_EMBEDDED_COMPONENTS_FALLBACK_PLUGINS],
         mainEditorPluginsToRemove
     ),
+    BuilderActionsPlugin,
+    BuilderComponentPlugin,
+    BuilderContentEditablePlugin,
+    BuilderOptionsPlugin,
+    BuilderOverlayPlugin,
+    CachedModelPlugin,
     ColorUIPlugin,
+    CompositeActionPlugin,
+    CoreBuilderActionPlugin,
+    CustomizeTabPlugin,
+    DisableSnippetsPlugin,
+    DropZonePlugin,
+    DropZoneSelectorPlugin,
+    FieldChangeReplicationPlugin,
+    ImageFieldPlugin,
+    ImageFormatOptionPlugin,
+    ImageShapeOptionPlugin,
+    ImageToolOptionPlugin,
+    Many2OneOptionPlugin,
+    MonetaryFieldPlugin,
+    OperationPlugin,
+    OverlayButtonsPlugin,
+    SavePlugin,
+    SetupEditorPlugin,
+    VisibilityPlugin,
 ];
 
 export const CORE_PLUGINS = [
     ...MAIN_PLUGINS,
-    BuilderOptionsPlugin,
-    BuilderActionsPlugin,
-    BuilderComponentPlugin,
-    OperationPlugin,
-    BuilderOverlayPlugin,
-    OverlayButtonsPlugin,
     MovePlugin,
     GridLayoutPlugin,
     DragAndDropPlugin,
@@ -70,21 +91,6 @@ export const CORE_PLUGINS = [
     ClonePlugin,
     SaveSnippetPlugin,
     AnchorPlugin,
-    DropZonePlugin,
-    DisableSnippetsPlugin,
     MediaWebsitePlugin,
-    SetupEditorPlugin,
     CoreSetupEditorPlugin,
-    SavePlugin,
-    VisibilityPlugin,
-    DropZoneSelectorPlugin,
-    CachedModelPlugin,
-    CoreBuilderActionPlugin,
-    CompositeActionPlugin,
-    CustomizeTabPlugin,
-    FieldChangeReplicationPlugin,
-    BuilderContentEditablePlugin,
-    ImageFieldPlugin,
-    MonetaryFieldPlugin,
-    Many2OneOptionPlugin,
 ];
