@@ -351,3 +351,10 @@ class TestAnalyticAccount(AnalyticCommon):
             plan_1_col: self.analytic_account_1.id,
             plan_2_col: self.analytic_account_3.id,
         }])
+
+    def test_change_sys_param(self):
+        ''' Test if changing project_plan param updates dynamic fields on account.analytic.line '''
+        self.analytic_account_2.write({"name": "new project plan"})
+        self.analytic_account_1.write({'company_id': self.company.id, "name": "old_project_plan"})
+        self.env['ir.config_parameter'].set_param('analytic.project_plan', self.analytic_plan_2.id)
+        self.analytic_account_1._check_company_consistency()
