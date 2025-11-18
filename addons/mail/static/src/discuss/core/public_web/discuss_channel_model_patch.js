@@ -15,6 +15,26 @@ const discussChannelPatch = {
         this.store.env.services.bus_service.deleteChannel(this.busChannel);
         super.delete(...arguments);
     },
+    onPinStateUpdated() {
+        super.onPinStateUpdated();
+        if (this.self_member_id?.is_pinned) {
+            this.isLocallyPinned = false;
+        }
+        if (this.isLocallyPinned) {
+            if (!this.isBusSubscribed) {
+                this.store.env.services["bus_service"].addChannel(this.busChannel);
+                this.isBusSubscribed = true;
+            }
+        } else {
+            if (this.isBusSubscribed) {
+                this.store.env.services["bus_service"].deleteChannel(this.busChannel);
+                this.isBusSubscribed = false;
+            }
+        }
+        if (!this.self_member_id?.is_pinned && !this.isLocallyPinned) {
+            this.sub_channel_ids.forEach((c) => (c.isLocallyPinned = false));
+        }
+    },
     /** @override */
     openChannel() {
         if (this.store.discuss.isActive && !this.store.env.services.ui.isSmall) {
