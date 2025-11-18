@@ -24,7 +24,7 @@ patch(DiscussCommandPalette.prototype, {
             for (const thread of limitedMentioned) {
                 this.commands.push(this.makeDiscussCommand(thread, DISCUSS_MENTIONED));
                 if (thread.channel?.channel_type === "chat") {
-                    mentionedSet.add(thread.correspondent.persona);
+                    mentionedSet.add(thread.channel.correspondent.persona);
                 } else {
                     mentionedSet.add(thread);
                 }
@@ -39,7 +39,7 @@ patch(DiscussCommandPalette.prototype, {
             for (const thread of limitedRecent) {
                 this.commands.push(this.makeDiscussCommand(thread, DISCUSS_RECENT));
                 if (thread.channel?.channel_type === "chat") {
-                    recentSet.add(thread.correspondent.persona);
+                    recentSet.add(thread.channel.correspondent.persona);
                 } else {
                     recentSet.add(thread);
                 }
