@@ -4,8 +4,10 @@ import { useAutofocus } from "@web/core/utils/hooks";
 import { BadgeTag } from "@web/core/tags_list/badge_tag";
 import { Operation } from "@web/model/relational_model/operation";
 import { Field, fieldVisualFeedback } from "@web/views/fields/field";
+import { formatDate } from "@web/views/fields/formatters";
 
 import { Component } from "@odoo/owl";
+const { DateTime } = luxon;
 
 export class ListConfirmationDialog extends Component {
     static template = "web.ListView.ConfirmationModal";
@@ -35,14 +37,28 @@ export class ListConfirmationDialog extends Component {
         useAutofocus();
     }
 
-    get validRecordsText() {
-        return _t(
-            "Among the %(total)s selected records, %(valid_count)s are valid for this update.",
-            {
-                total: this.props.nbRecords,
-                valid_count: this.props.nbValidRecords,
-            }
+    get future() {
+        return formatDate(DateTime.now().plus({ days: 2 }));
+    }
+
+    get showDateTip() {
+        return this.props.fields.some((field) =>
+            ["date", "datetime"].includes(field.fieldNode?.type)
         );
+    }
+
+    get showNumberTip() {
+        return this.props.fields.some((field) =>
+            ["monetary", "integer", "float"].includes(field.fieldNode?.type)
+        );
+    }
+
+    get showTip() {
+        return this.showDateTip || this.showNumberTip;
+    }
+
+    get today() {
+        return formatDate(DateTime.now());
     }
 
     get updateConfirmationText() {
@@ -51,9 +67,13 @@ export class ListConfirmationDialog extends Component {
         });
     }
 
-    get showTip() {
-        return this.props.fields.some((field) =>
-            ["monetary", "integer", "float"].includes(field.fieldNode?.type)
+    get validRecordsText() {
+        return _t(
+            "Among the %(total)s selected records, %(valid_count)s are valid for this update.",
+            {
+                total: this.props.nbRecords,
+                valid_count: this.props.nbValidRecords,
+            }
         );
     }
 
