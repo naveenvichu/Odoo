@@ -51,7 +51,7 @@ export class ChannelInvitation extends Component {
         });
         onMounted(() => {
             if (this.store.self_user && this.props.channel) {
-                this.inputRef.el.focus();
+                this.inputRef.el?.focus();
             }
         });
         useEffect(
