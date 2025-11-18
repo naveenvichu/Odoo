@@ -322,6 +322,7 @@ export class DateTimePicker extends Component {
         isDateValid: { type: Function, optional: true },
         dayCellClass: { type: Function, optional: true },
         tz: { type: String, optional: true },
+        showButtons: { type: Boolean, optional: true },
     };
 
     static defaultProps = {
@@ -332,6 +333,7 @@ export class DateTimePicker extends Component {
         rounding: 5,
         showWeekNumbers: true,
         type: "datetime",
+        showButtons: true,
     };
 
     static template = "web.DateTimePicker";
