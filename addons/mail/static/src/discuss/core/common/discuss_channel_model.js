@@ -64,6 +64,19 @@ export class DiscussChannel extends Record {
     get chatChannelTypes() {
         return ["chat", "group"];
     }
+    displayToSelf = fields.Attr(false, {
+        compute() {
+            return (
+                this.self_member_id?.is_pinned ||
+                (["channel", "group"].includes(this.channel_type) &&
+                    this.hasSelfAsMember &&
+                    !this.parent_channel_id)
+            );
+        },
+        onUpdate() {
+            this.onPinStateUpdated();
+        },
+    });
     /** @type {"not_fetched"|"pending"|"fetched"} */
     fetchMembersState = "not_fetched";
     hasOtherMembersTyping = fields.Attr(false, {
@@ -138,6 +151,8 @@ export class DiscussChannel extends Record {
         this.fetchMembersState = "fetched";
         this.store.insert(data);
     }
+
+    onPinStateUpdated() {}
 
     /**
      * @returns {boolean} true if the channel was opened, false otherwise
