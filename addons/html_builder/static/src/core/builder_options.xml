@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="html_builder.BuilderOptions">
+        <!-- Currently 31 in the order -->
+        <Many2OneOption
+            template="html_builder.Many2OneOption"
+            selector="[data-oe-many2one-model]:not([data-oe-readonly])"
+            editableOnly="false"/>
+        <!-- 32  -->
+        <RatingOption template="html_builder.RatingOption" selector=".s_rating" />
+        <!-- 127 -->
+        <VerticalJustifyOption
+            template="html_builder.VerticalJustifyOption"
+            selector=".s_masonry_block .o_grid_item, .s_quadrant .o_grid_item, .s_banner_categories .o_grid_item"
+            exclude=".o_grid_item_image"/>
+    </t>
+</templates>
