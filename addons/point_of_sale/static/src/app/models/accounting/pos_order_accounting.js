@@ -66,8 +66,7 @@ export class PosOrderAccounting extends Base {
      */
     get remainingDue() {
         const isNegative = this.totalDue < 0;
-        const total = this.totalDue;
-        const remaining = total - this.amountPaid;
+        const remaining = this.totalDue - this.amountPaid;
 
         // Amount paid covers the total due
         if ((isNegative && remaining >= 0) || (!isNegative && remaining <= 0)) {
@@ -76,7 +75,19 @@ export class PosOrderAccounting extends Base {
 
         const tolerance = this.orderIsRounded ? this.config.rounding_method.rounding : 0;
         const amount = Math.abs(remaining) <= tolerance ? 0 : remaining;
-        return this.currency.round(amount);
+        const remainingAmount = this.currency.round(amount);
+
+        if (
+            remainingAmount &&
+            remainingAmount == this.getTip() &&
+            this.config.set_tip_after_payment &&
+            this.state === "paid"
+        ) {
+            // When a tip is added after the payment is completed, it isn’t included in the total of the payment lines.
+            // Therefore, while editing the payment, allow closing the tab even if the tip amount differs.
+            return 0;
+        }
+        return remainingAmount;
     }
     get change() {
         const isNegative = this.totalDue < 0;
