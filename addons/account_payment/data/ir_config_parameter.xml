@@ -11,9 +11,7 @@
             <field name="name">Invoices to pay</field>
             <field name="url">/my/invoices?filterby=overdue_invoices</field>
             <field name="placeholder_count">overdue_invoice_count</field>
-            <field name="bg_color">alert alert-primary align-items-center</field>
-            <field name="is_alert">True</field>
-            <field name="show_pay_overdue_invoices_button">True</field>
+            <field name="category">alert</field>
         </record>
         
     </data>

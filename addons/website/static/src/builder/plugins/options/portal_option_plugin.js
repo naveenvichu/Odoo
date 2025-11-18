@@ -54,22 +54,22 @@ class ToggleCardVisibleOptionAction extends BuilderAction {
         this.reload = {};
     }
 
-    async loadVisibility(xmlId) {
-        this.result = await this.services.orm.call("portal.entry", "get_record_visibility", [
-            xmlId.actionValue,
-        ]);
-    }
-
     async prepare(value) {
-        return this.loadVisibility(value);
+        this.result = await this.services.orm.searchRead(
+            "portal.entry",
+            [["id", "=", parseInt(value.actionValue)]],
+            ["show_in_portal"]
+        );
     }
 
     async apply({ value }) {
-        await this.services.orm.call("portal.entry", "show_record_in_portal", [value]);
+        await this.services.orm.write("portal.entry", [parseInt(value)], {
+            show_in_portal: !this.isApplied(),
+        });
     }
 
     isApplied() {
-        return this.result.visible;
+        return this.result[0].show_in_portal;
     }
 }
 registry.category("website-plugins").add(PortalOptionPlugin.id, PortalOptionPlugin);

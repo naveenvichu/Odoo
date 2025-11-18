@@ -7,7 +7,7 @@ class PortalEntryPayment(models.Model):
 
     def can_show_in_portal(self):
         self.ensure_one()
-        super().can_show_in_portal()
+        res = super().can_show_in_portal()
         if self.name == "Payment Methods":
             partner_sudo = request.env.user.partner_id.sudo()
             providers_sudo = request.env['payment.provider'].sudo()._get_compatible_providers(
@@ -29,4 +29,5 @@ class PortalEntryPayment(models.Model):
                 + partner_sudo.commercial_partner_id.payment_token_ids
             )
 
-            return bool(methods_allowing_tokenization or existing_tokens)
+            res = bool(methods_allowing_tokenization or existing_tokens)
+        return res
