@@ -981,14 +981,15 @@ class AccountTestInvoicingCommon(ProductCommon):
                 pass
 
     @classmethod
-    def _clear_xml_content(cls, xml_element: etree._Element):
+    def _clear_xml_content(cls, xml_element: etree._Element, clean_namespaces=True):
         for child in xml_element:
             xml_element.remove(child)
 
         for attrib_key in xml_element.attrib:
             del xml_element.attrib[attrib_key]
 
-        etree.cleanup_namespaces(xml_element)
+        if clean_namespaces:
+            etree.cleanup_namespaces(xml_element)
 
     @classmethod
     def _merge_two_xml(cls, primary_xml: etree._Element, secondary_xml: etree._Element, soft=False):
@@ -1049,7 +1050,7 @@ class AccountTestInvoicingCommon(ProductCommon):
                     cls._apply_xml_ignore_from_schema(xml_to_change_child, xml_schema_child)
 
     @classmethod
-    def _sort_xml_attributes(cls, xml_element: etree._Element):
+    def _sort_xml_attributes(cls, xml_element: etree._Element, level=0):
         nsmap_keys = []
         normal_keys = []
         ignored_keys = []
@@ -1064,7 +1065,7 @@ class AccountTestInvoicingCommon(ProductCommon):
             else:
                 normal_keys.append(attrib_key)
 
-        cls._clear_xml_content(xml_element)
+        cls._clear_xml_content(xml_element, clean_namespaces=level > 0)
         nsmap_keys.sort()
         normal_keys.sort()
         ignored_keys.sort()
@@ -1079,9 +1080,16 @@ class AccountTestInvoicingCommon(ProductCommon):
             xml_element.append(child)
 
         for xml_child in xml_element.getchildren():
-            cls._sort_xml_attributes(xml_child)
+            cls._sort_xml_attributes(xml_child, level=level + 1)
 
-    def assert_xml(self, xml_element: str | bytes | etree._Element, test_name: str, subfolder='', prepend_module_name=True):
+    def assert_xml(
+            self,
+            xml_element: str | bytes | etree._Element,
+            test_name: str,
+            subfolder='',
+            prepend_module_name=True,
+            sort_attributes=True,
+    ):
         optional_subfolder = f"{subfolder}/" if subfolder else ''
         file_name = f"{self.test_module}_{test_name}.xml" if prepend_module_name else f"{test_name}.xml"
         test_file_path = file_path(
@@ -1110,7 +1118,8 @@ class AccountTestInvoicingCommon(ProductCommon):
                 self._apply_xml_ignore_from_schema(xml_element, xml_ignore_schema)
 
             # Sort the XML attributes alphabetically to preserve their order
-            self._sort_xml_attributes(xml_element)
+            if sort_attributes:
+                self._sort_xml_attributes(xml_element)
 
             # Save XML to test_files/
             with file_open(test_file_path, 'wb+') as f:
