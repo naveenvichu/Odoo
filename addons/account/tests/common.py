@@ -1082,6 +1082,26 @@ class AccountTestInvoicingCommon(ProductCommon):
         for xml_child in xml_element.getchildren():
             cls._sort_xml_attributes(xml_child, level=level + 1)
 
+    def _get_test_file_path(self, file_name: str, subfolder=''):
+        optional_subfolder = f"{subfolder}/" if subfolder else ''
+        return file_path(
+            f"{self.test_module}/tests/test_files/{optional_subfolder}{file_name}",
+            check_exists=False,
+        )
+
+    def assert_json(self, content_to_assert, test_name, subfolder=''):
+        json_path = self._get_test_file_path(f"{test_name}.json", subfolder=subfolder)
+
+        if 'SAVE_JSON' in config['test_tags']:
+            with file_open(json_path, 'w') as f:
+                json.dump(content_to_assert, f, indent=4)
+        else:
+            with file_open(json_path, 'rb') as f:
+                expected_content = json.loads(f.read())
+
+            content_to_assert = json.loads(json.dumps(content_to_assert))
+            self.assertDictEqual(content_to_assert, expected_content)
+
     def assert_xml(
             self,
             xml_element: str | bytes | etree._Element,
@@ -1089,13 +1109,11 @@ class AccountTestInvoicingCommon(ProductCommon):
             subfolder='',
             sort_attributes=True,
     ):
-        optional_subfolder = f"{subfolder}/" if subfolder else ''
         file_name = f"{test_name}.xml"
-        test_file_path = file_path(
-            f"{self.test_module}/tests/test_files/{optional_subfolder}{file_name}",
-            check_exists=False,
-        )
-        if isinstance(xml_element, str | bytes):
+        test_file_path = self._get_test_file_path(file_name, subfolder=subfolder)
+        if isinstance(xml_element, str):
+            xml_element = xml_element.encode()
+        if isinstance(xml_element, bytes):
             xml_element = etree.fromstring(xml_element)
 
         if 'SAVE_XML' in config['test_tags']:
