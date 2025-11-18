@@ -27,7 +27,7 @@ from werkzeug.exceptions import BadRequest, HTTPException, ServiceUnavailable
 
 import odoo
 from odoo import api, modules
-from .models.bus import dispatch
+from .models.bus import dispatch, fetch_bus_notifications
 from odoo.http import root, Request, Response, SessionExpiredException, get_default_session
 from odoo.modules.registry import Registry
 from odoo.service import model as service_model
@@ -725,6 +725,21 @@ class Websocket:
             case ControlCommand.CLOSE:
                 self._disconnect(data['code'], data.get('reason'))
 
+    def _assert_session_not_expired(self, cr):
+        """Ensure the session linked to `self` is not expired.
+
+        :param cr: Database cursor.
+        :raise SessionExpiredException: if the session expired.
+
+        """
+        session = root.session_store.get(self._session.sid)
+        if not session:
+            raise SessionExpiredException()
+        if session.uid is not None:
+            env = self.new_env(cr, session)
+            if not check_session(session, env):
+                raise SessionExpiredException()
+
     def _dispatch_bus_notifications(self):
         """
         Dispatch notifications related to the registered channels. If
@@ -737,15 +752,15 @@ class Websocket:
             raise SessionExpiredException()
         if 'next_sid' in session:
             self._session = root.session_store.get(session['next_sid'])
-            return self._dispatch_bus_notifications()
-         # Mark the notification request as processed.
+            self._dispatch_bus_notifications()
+            return
+        # Mark the notification request as processed.
         self._waiting_for_dispatch = False
         with acquire_cursor(session.db) as cr:
-            env = self.new_env(cr, session)
-            if session.uid is not None and not check_session(session, env):
-                raise SessionExpiredException()
-            notifications = env["bus.bus"]._poll(
-                self._channels, self._last_notif_sent_id, [n[0] for n in self._notif_history]
+            if self._timeout_manager.should_check_session():
+                self._assert_session_not_expired(cr)
+            notifications = fetch_bus_notifications(
+                cr, self._channels, self._last_notif_sent_id, [n[0] for n in self._notif_history]
             )
         if not notifications:
             return
@@ -798,16 +813,22 @@ class TimeoutReason(IntEnum):
 
 class TimeoutManager:
     """
-    This class handles the Websocket timeouts. If no response to a
-    PING/CLOSE frame is received after `TIMEOUT` seconds or if the
-    connection is opened for more than `self._keep_alive_timeout` seconds,
-    the connection is considered to have timed out. To determine if the
+    This class handles the Websocket timeouts.
+    - If no response to a PING/CLOSE frame is received after `TIMEOUT` seconds
+    or if the connection is opened for more than `self._keep_alive_timeout`
+    seconds, the connection is considered to have timed out. To determine if the
     connection has timed out, use the `has_timed_out` method.
+    - If the session was not checked in the last `SESSION_CHECK_DELAY`, the next
+    outgoing message should check it. To determine if session should be checked,
+    use the `should_check_session` method.
     """
     TIMEOUT = 15
     # Timeout specifying how many seconds the connection should be kept
     # alive.
     KEEP_ALIVE_TIMEOUT = int(config['websocket_keep_alive_timeout'])
+    # Delay specifying the maximum acceptable time in seconds without any
+    # session check for outgoing messages.
+    SESSION_CHECK_INTERVAL = int(config["websocket_session_check_interval"])
 
     def __init__(self):
         super().__init__()
@@ -823,6 +844,7 @@ class TimeoutManager:
         # Start time recorded when we started awaiting an answer to a
         # PING/CLOSE frame.
         self._waiting_start_time = None
+        self._next_session_check_time = time.time() + self.SESSION_CHECK_INTERVAL
 
     def acknowledge_frame_receipt(self, frame):
         if self._awaited_opcode is frame.opcode:
@@ -843,6 +865,9 @@ class TimeoutManager:
         if self._awaited_opcode is not None:
             self._waiting_start_time = time.time()
 
+    def acknowledge_session_checked(self):
+        self._next_session_check_time = time.time() + self.SESSION_CHECK_INTERVAL
+
     def has_timed_out(self):
         """
         Determine whether the connection has timed out or not. The
@@ -858,6 +883,12 @@ class TimeoutManager:
             self.timeout_reason = TimeoutReason.NO_RESPONSE
             return True
         return False
+
+    def should_check_session(self):
+        """Determine if the session should be checked. The session is checked if
+        it hasn't been in the last `SESSION_CHECK_INTERVAL` seconds.
+        """
+        return time.time() >= self._next_session_check_time
 
 
 # ------------------------------------------------------
