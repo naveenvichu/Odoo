@@ -515,10 +515,10 @@ class AccountEdiXmlUbl_20(models.AbstractModel):
     # -------------------------------------------------------------------------
 
     def _get_address_node(self, vals):
-        """ Generic helper to generate the Address node for a res.partner or res.bank. """
+        """ Generic helper to generate the Address node for a res.partner or res.partner.bank. """
         partner = vals['partner']
-        country_key = 'country' if partner._name == 'res.bank' else 'country_id'
-        state_key = 'state' if partner._name == 'res.bank' else 'state_id'
+        country_key = 'bank_country_id' if partner._name == 'res.partner.bank' else 'country_id'
+        state_key = 'bank_state_id' if partner._name == 'res.partner.bank' else 'state_id'
         country = partner[country_key]
         state = partner[state_key]
 
@@ -575,21 +575,20 @@ class AccountEdiXmlUbl_20(models.AbstractModel):
     def _get_financial_account_node(self, vals):
         """ Generic helper to generate the FinancialAccount node for a res.partner.bank """
         partner_bank = vals['partner_bank']
-        bank = partner_bank.bank_id
         financial_institution_branch = None
-        if bank:
+        if partner_bank.bank_bic:
             financial_institution_branch = {
                 'cbc:ID': {
-                    '_text': bank.bic,
+                    '_text': partner_bank.bank_bic,
                     'schemeID': 'BIC'
                 },
                 'cac:FinancialInstitution': {
                     'cbc:ID': {
-                        '_text': bank.bic,
+                        '_text': partner_bank.bank_bic,
                         'schemeID': 'BIC'
                     },
-                    'cbc:Name': {'_text': bank.name},
-                    'cac:Address': self._get_address_node({**vals, 'partner': bank})
+                    'cbc:Name': {'_text': partner_bank.bank_name},
+                    'cac:Address': self._get_address_node({**vals, 'partner': partner_bank})
                 }
             }
         return {
