@@ -1,0 +1,9 @@
+<templates xml:space="preserve">
+    <!-- Should it be primary or extension, if it's primary we need to give it to BuilderOptionsPlugin through resource or something else -->
+    <t t-name="website.BuilderOptions" t-inherit="html_builder.BuilderOptions">
+        <!-- 71, the xpath should not be on Layout, but didn't add every option yet-->
+        <xpath expr="//LayoutColumnOption" position="after">
+            <TimelineOption template="website.TimelineOption" selector=".s_timeline"/>
+        </xpath>
+    </t>
+</templates>
