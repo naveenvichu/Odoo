@@ -6,7 +6,7 @@ import { OperationPlugin } from "@html_builder/core/operation_plugin";
 import { SavePlugin } from "@html_builder/core/save_plugin";
 import { SetupEditorPlugin } from "@html_builder/core/setup_editor_plugin";
 import { TranslateSetupEditorPlugin } from "./plugins/translate_setup_editor_plugin";
-import { VisibilityPlugin } from "@html_builder/core/visibility_plugin";
+import { VisibilityPlugin } from "./plugins/visibility_plugin";
 import { removePlugins } from "@html_builder/utils/utils";
 import { closestElement } from "@html_editor/utils/dom_traversal";
 import { Component } from "@odoo/owl";

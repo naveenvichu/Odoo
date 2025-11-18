@@ -28,7 +28,7 @@ import { SavePlugin } from "./save_plugin";
 import { SaveSnippetPlugin } from "./save_snippet_plugin";
 import { SetupEditorPlugin } from "./setup_editor_plugin";
 import { CoreSetupEditorPlugin } from "./core_setup_editor_plugin";
-import { VisibilityPlugin } from "./visibility_plugin";
+import { MobilePreviewPlugin } from "./mobile_preview_plugin";
 import { FieldChangeReplicationPlugin } from "./field_change_replication_plugin";
 import { BuilderContentEditablePlugin } from "./builder_content_editable_plugin";
 import { ImageFieldPlugin } from "@html_builder/plugins/image_field_plugin";
@@ -53,6 +53,7 @@ export const MAIN_PLUGINS = [
         mainEditorPluginsToRemove
     ),
     ColorUIPlugin,
+    MobilePreviewPlugin,
 ];
 
 export const CORE_PLUGINS = [
@@ -76,7 +77,6 @@ export const CORE_PLUGINS = [
     SetupEditorPlugin,
     CoreSetupEditorPlugin,
     SavePlugin,
-    VisibilityPlugin,
     DropZoneSelectorPlugin,
     CachedModelPlugin,
     CoreBuilderActionPlugin,
