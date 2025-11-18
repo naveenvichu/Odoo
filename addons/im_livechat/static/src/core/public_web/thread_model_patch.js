@@ -64,4 +64,11 @@ patch(Thread.prototype, {
         }
         super.leaveChannel(...arguments);
     },
+
+    get allow_invite_by_email() {
+        if (this.channel_type === "livechat") {
+            return true;
+        }
+        return super.allow_invite_by_email;
+    },
 });

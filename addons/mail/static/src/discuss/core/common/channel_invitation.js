@@ -4,9 +4,45 @@ import { ActionPanel } from "@mail/discuss/core/common/action_panel";
 import { Component, onMounted, onWillStart, useEffect, useRef, useState } from "@odoo/owl";
 
 import { useSequential } from "@mail/utils/common/hooks";
+import { Dialog } from "@web/core/dialog/dialog";
 import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
 import { useDebounced } from "@web/core/utils/timing";
+
+class AddEmailDialog extends Component {
+    static components = { Dialog };
+    static props = ["close", "confirm"];
+    static template = "discuss.AddEmailDialog";
+
+    setup() {
+        this.state = useState({ email: "", isInvalidEmail: false, isExistingMember: false });
+    }
+
+    /** @param {KeyboardEvent} ev */
+    onKeydown(ev) {
+        switch (ev.key) {
+            case "Enter":
+                this.onClickConfirm();
+                break;
+            default:
+                this.state.isInvalidEmail = false;
+                this.state.isExistingMember = false;
+        }
+    }
+
+    async onClickConfirm() {
+        const status = await this.props.confirm(this.state.email);
+        if (status === "invalid_email") {
+            this.state.isInvalidEmail = true;
+            return;
+        }
+        if (status === "existing_member") {
+            this.state.isExistingMember = true;
+            return;
+        }
+        this.props.close();
+    }
+}
 
 export class ChannelInvitation extends Component {
     static components = { ImStatus, ActionPanel };
@@ -29,6 +65,7 @@ export class ChannelInvitation extends Component {
         this.notification = useService("notification");
         this.suggestionService = useService("mail.suggestion");
         this.ui = useService("ui");
+        this.dialog = useService("dialog");
         this.inputRef = useRef("input");
         this.sequential = useSequential();
         this.state = useState({
@@ -39,6 +76,7 @@ export class ChannelInvitation extends Component {
             selectedEmails: [],
             selectedPartners: [],
             sentEmails: new Set(),
+            validEmails: new Set(),
         });
         this.debouncedFetchPartnersToInvite = useDebounced(
             this.fetchPartnersToInvite.bind(this),
@@ -146,6 +184,9 @@ export class ChannelInvitation extends Component {
         if (results.email_already_sent) {
             this.state.sentEmails.add(results.selectable_email);
         }
+        if (results.is_valid_email) {
+            this.state.validEmails.add(results.selectable_email);
+        }
         this.state.selectableEmails = [...new Set(selectableEmails)];
     }
 
@@ -166,6 +207,9 @@ export class ChannelInvitation extends Component {
     }
 
     onClickSelectableEmail(email) {
+        if (!this.state.validEmails.has(email)) {
+            return;
+        }
         const index = this.state.selectedEmails.indexOf(email);
         if (index !== -1) {
             this.state.selectedEmails.splice(index, 1);
@@ -232,6 +276,48 @@ export class ChannelInvitation extends Component {
         this.state.selectedEmails = [];
         this.state.selectedPartners = [];
         this.props.close?.();
+    }
+
+    async onClickAddEmail() {
+        this.dialog.add(AddEmailDialog, {
+            confirm: (email) => this.onAddEmailDialogConfirmed(email),
+        });
+    }
+
+    async onAddEmailDialogConfirmed(email) {
+        const results = await this.orm.call("res.partner", "search_for_channel_invite", [
+            email,
+            this.props.channel?.id ?? false,
+        ]);
+        if (results.partner_ids.length) {
+            this.store.insert(results.store_data);
+            const selectablePartners = results.partner_ids.map((id) =>
+                this.store["res.partner"].get(id)
+            );
+            if (!this.selectedPartners.includes(selectablePartners[0])) {
+                this.selectedPartners.push(selectablePartners[0]);
+            }
+            if (!this.selectablePartners.includes(selectablePartners[0])) {
+                this.selectablePartners.push(selectablePartners[0]);
+            }
+            return;
+        }
+        if (!results.is_valid_email) {
+            return "invalid_email";
+        }
+        if (!results.selectable_email) {
+            return "existing_member";
+        }
+        if (results.email_already_sent) {
+            this.state.sentEmails.add(results.selectable_email);
+        }
+        this.state.validEmails.add(results.selectable_email);
+        if (!this.state.selectableEmails.includes(results.selectable_email)) {
+            this.state.selectableEmails.push(results.selectable_email);
+        }
+        if (!this.state.selectedEmails.includes(results.selectable_email)) {
+            this.state.selectedEmails.push(results.selectable_email);
+        }
     }
 
     get invitationButtonText() {
