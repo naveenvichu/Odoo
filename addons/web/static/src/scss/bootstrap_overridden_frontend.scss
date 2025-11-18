@@ -83,7 +83,8 @@ $input-bg: $body-bg !default;
 $input-disabled-bg: $gray-200 !default;
 $input-disabled-border-color: rgba($input-color, 0.15) !default;
 
-$form-check-input-border: $border-width solid $gray-400 !default;
+$form-check-input-border-color: $gray-400 !default;
+$form-check-input-border: 1px solid $form-check-input-border-color !default;
 $form-check-input-checked-color: color-contrast($component-active-bg, $body-color, $white) !default;
 
 $form-switch-color: $input-color !default;
