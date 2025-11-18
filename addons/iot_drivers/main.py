@@ -15,9 +15,9 @@ if system.IS_RPI:
 
 _logger = logging.getLogger(__name__)
 
-drivers = []
-interfaces = {}
-iot_devices = {}
+drivers: list["odoo.addons.iot_drivers.driver.Driver"] = []
+interfaces: dict[str, "odoo.addons.iot_drivers.interface.Interface"] = {}
+iot_devices: dict[str, "odoo.addons.iot_drivers.driver.Driver"] = {}
 unsupported_devices = {}
 
 
