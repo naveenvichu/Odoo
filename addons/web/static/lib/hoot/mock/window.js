@@ -28,6 +28,7 @@ import { MockConsole } from "./console";
 import { MockDate, MockIntl } from "./date";
 import { MockClipboardItem, mockNavigator } from "./navigator";
 import {
+    MockBlob,
     MockBroadcastChannel,
     MockMessageChannel,
     MockMessagePort,
@@ -46,8 +47,13 @@ import {
 } from "./network";
 import { MockNotification } from "./notification";
 import { MockStorage } from "./storage";
+<<<<<<< b880c5256146bfcf83bc2064b94df11c5835a76b
 import { MockBlob } from "./sync_values";
 import { mockCrypto } from "./crypto";
+||||||| 0f0e2f116ec8bd6068c2d44cbe691b81c935e259
+import { MockBlob } from "./sync_values";
+=======
+>>>>>>> 82d1df8a100fa4f40992fe8fb40044290d10f9bc
 
 //-----------------------------------------------------------------------------
 // Global
