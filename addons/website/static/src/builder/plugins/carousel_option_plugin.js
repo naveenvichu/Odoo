@@ -9,6 +9,8 @@ import { between } from "@html_builder/utils/option_sequence";
 import { WEBSITE_BACKGROUND_OPTIONS, BOX_BORDER_SHADOW } from "@website/builder/option_sequence";
 import { selectElements } from "@html_editor/utils/dom_traversal";
 import { BaseOptionComponent } from "@html_builder/core/utils";
+import { patch } from "@web/core/utils/patch";
+import { MovePlugin } from "@html_builder/core/move_plugin";
 
 /**
  * @typedef { Object } CarouselOptionShared
@@ -47,6 +49,13 @@ export class CarouselCardsOption extends BaseOptionComponent {
     static applyTo = ".s_carousel_cards";
 }
 
+export class CarouselLayoutOption extends BaseOptionComponent {
+    static template = "website.CarouselQuotesLayoutOption";
+    static selector = "section";
+    static applyTo =
+        'section[data-name="Quotes"] .s_quotes_carousel, section[data-name="Quotes Minimal"] .s_quotes_carousel';
+}
+
 export class CarouselOptionPlugin extends Plugin {
     static id = "carouselOption";
     static dependencies = ["clone", "builderOptions", "builderActions"];
@@ -58,6 +67,7 @@ export class CarouselOptionPlugin extends Plugin {
             CarouselOption,
             CarouselBottomControllersOption,
             withSequence(CAROUSEL_CARDS_SEQUENCE, CarouselCardsOption),
+            CarouselLayoutOption,
         ],
         builder_header_middle_buttons: {
             Component: CarouselItemHeaderMiddleButtons,
@@ -83,6 +93,7 @@ export class CarouselOptionPlugin extends Plugin {
             SlideCarouselAction,
             ToggleControllersAction,
             ToggleCardImgAction,
+            UpdateCarouselLayoutAction,
         },
         on_cloned_handlers: this.onCloned.bind(this),
         on_snippet_dropped_handlers: this.onSnippetDropped.bind(this),
@@ -141,11 +152,13 @@ export class CarouselOptionPlugin extends Plugin {
 
         // Add the new indicator.
         const indicatorsEl = editingElement.querySelector(".carousel-indicators");
-        const newIndicatorEl = this.document.createElement("button");
-        newIndicatorEl.setAttribute("data-bs-target", "#" + editingElement.id);
-        newIndicatorEl.setAttribute("aria-label", _t("Carousel indicator"));
-        indicatorsEl.appendChild(newIndicatorEl);
-
+        if (indicatorsEl) {
+            const newIndicatorEl = this.document.createElement("button");
+            newIndicatorEl.setAttribute("data-bs-target", "#" + editingElement.id);
+            newIndicatorEl.setAttribute("aria-label", _t("Carousel indicator"));
+            indicatorsEl.appendChild(newIndicatorEl);
+        }
+        updateSlideIndex(editingElement);
         // Slide to the new item.
         await this.slide(editingElement, "next");
     }
@@ -168,13 +181,16 @@ export class CarouselOptionPlugin extends Plugin {
 
             // Remove the carousel item and the indicator.
             activeItemEl.remove();
-            activeIndicatorEl.remove();
+            if (activeIndicatorEl) {
+                activeIndicatorEl.remove();
 
-            // Hide the controllers if there is only one slide left.
-            const controlEls = editingElement.querySelectorAll(carouselControlsSelector);
-            controlEls.forEach((controlEl) =>
-                controlEl.classList.toggle("d-none", newLength === 1)
-            );
+                // Hide the controllers if there is only one slide left.
+                const controlEls = editingElement.querySelectorAll(carouselControlsSelector);
+                controlEls.forEach((controlEl) =>
+                    controlEl.classList.toggle("d-none", newLength === 1)
+                );
+            }
+            updateSlideIndex(editingElement);
         }
     }
 
@@ -222,10 +238,14 @@ export class CarouselOptionPlugin extends Plugin {
                         const indicatorEls = editingElement.querySelectorAll(
                             ".carousel-indicators > *"
                         );
+                        indicatorEls.forEach((indicatorEl) => {
+                            indicatorEl.classList.remove("active");
+                        });
                         const activeIndicatorEl = [...indicatorEls][activeIndex];
-                        activeIndicatorEl.classList.add("active");
-                        activeIndicatorEl.setAttribute("aria-current", "true");
-
+                        if (activeIndicatorEl) {
+                            activeIndicatorEl.classList.add("active");
+                            activeIndicatorEl.setAttribute("aria-current", "true");
+                        }
                         // Activate the active item.
                         this.dependencies["builderOptions"].setNextTarget(activeItemEl);
 
@@ -318,7 +338,7 @@ export class CarouselOptionPlugin extends Plugin {
             // Update the indicators.
             const newPosition = itemEls.indexOf(activeItemEl);
             updateCarouselIndicators(carouselEl, newPosition);
-
+            this.updateSlideIndex(carouselEl);
             // Activate the active slide.
             this.dependencies.builderOptions.setNextTarget(activeItemEl);
         }
@@ -395,5 +415,143 @@ export class ToggleCardImgAction extends BuilderAction {
         return !!cardImgEl;
     }
 }
+
+export class UpdateCarouselLayoutAction extends BuilderAction {
+    static id = "updateQuotesCarouselLayout";
+    static dependencies = ["builderActions", "carouselOption"];
+
+    apply({ editingElement, params: { scrollMode, numberOfElements } }) {
+        numberOfElements ||= editingElement.dataset.numberOfElements;
+        scrollMode ||= editingElement.dataset.scrollMode;
+
+        const carouselInnerEl = editingElement.querySelector(".carousel-inner");
+        const indicatorContainerEl = editingElement.querySelector(".indicators-container");
+        const prevButtonEl = editingElement.querySelector(".carousel-control-prev");
+        const nextButtonEl = editingElement.querySelector(".carousel-control-next");
+        const layoutSize = parseInt(numberOfElements, 10) || 1;
+        if (!carouselInnerEl) {
+            return;
+        }
+        indicatorContainerEl?.classList.toggle("carousel-indicators", scrollMode !== "single");
+        const carouselSlideEls = Array.from(editingElement.querySelectorAll(".carousel-slide"));
+        carouselSlideEls.sort((a, b) => {
+            const ia = parseInt(a.dataset.index, 10) || 0;
+            const ib = parseInt(b.dataset.index, 10) || 0;
+            return ia - ib;
+        });
+        const totalSlides = carouselSlideEls.length;
+        const colClass = `col-lg-${12 / numberOfElements}`;
+        carouselInnerEl.replaceChildren();
+        indicatorContainerEl?.replaceChildren();
+        editingElement.style.removeProperty("--o-carousel-item-width-percentage");
+        editingElement.classList.remove("o_carousel_multi_items");
+        const widthMap = {
+            single: "w-100",
+            oneOrTwo: "w-50",
+            multi: "w-75",
+        };
+
+        const widthClass =
+            numberOfElements === 1
+                ? widthMap.oneOrTwo
+                : scrollMode === "single"
+                ? widthMap.single
+                : numberOfElements === 2
+                ? widthMap.oneOrTwo
+                : widthMap.multi;
+
+        carouselSlideEls.forEach((carouselSlideEl) => {
+            const childEl = carouselSlideEl.querySelector(".s_blockquote");
+            if (!childEl) {
+                return;
+            }
+            childEl.className = [...childEl.classList]
+                .map((c) => (c.startsWith("w-") ? widthClass : c))
+                .join(" ");
+        });
+        const adjustColumnClasses = (el) => {
+            el.classList.remove(...[...el.classList].filter((c) => c.startsWith("col-lg-")));
+            el.classList.add(colClass);
+        };
+
+        const createIndicatorButton = (index) => {
+            const btnEl = document.createElement("button");
+            btnEl.type = "button";
+            btnEl.dataset.bsTarget = `#${editingElement.id}`;
+            btnEl.dataset.bsSlideTo = index.toString();
+            btnEl.setAttribute("aria-label", "Carousel indicator");
+            btnEl.classList.add(index === 0 && "active");
+            return btnEl;
+        };
+
+        const addIndicator = (index) => {
+            if (!indicatorContainerEl) {
+                return;
+            }
+            indicatorContainerEl.classList.toggle(
+                "d-none",
+                scrollMode !== "all" || numberOfElements === 1
+            );
+            indicatorContainerEl.appendChild(createIndicatorButton(index));
+        };
+
+        if (scrollMode === "all" && numberOfElements > 1) {
+            const groups = [];
+            for (let i = 0; i < carouselSlideEls.length; i += layoutSize) {
+                groups.push(carouselSlideEls.slice(i, i + layoutSize));
+            }
+            carouselSlideEls.forEach((carouselSlideEl) =>
+                carouselSlideEl.classList.remove("carousel-item", "active")
+            );
+            groups.forEach((group, idx) => {
+                const item = document.createElement("div");
+                item.className = `carousel-item ${idx === 0 ? "active" : ""}`;
+                item.style.padding = "0px 1%";
+                const rowEl = document.createElement("div");
+                rowEl.classList.add("row");
+                group.forEach((carouselSlideEl) => {
+                    adjustColumnClasses(carouselSlideEl);
+                    rowEl.appendChild(carouselSlideEl);
+                });
+                item.appendChild(rowEl);
+                carouselInnerEl.appendChild(item);
+                addIndicator(idx);
+            });
+        } else {
+            carouselSlideEls.forEach((carouselSlideEl, idx) => {
+                adjustColumnClasses(carouselSlideEl);
+                carouselSlideEl.classList.add("carousel-item", idx === 0 && "active");
+                carouselInnerEl.appendChild(carouselSlideEl);
+                addIndicator(idx);
+            });
+            editingElement.classList.add("o_carousel_multi_items");
+            editingElement.style.setProperty(
+                "--o-carousel-item-width-percentage",
+                `${100 / numberOfElements}%`
+            );
+        }
+        const hideArrows = totalSlides <= numberOfElements;
+        [prevButtonEl, nextButtonEl].forEach((btn) => btn?.classList.toggle("d-none", hideArrows));
+    }
+}
+
+/**
+ * Update the index of each slide.
+ *
+ * @param {HTMLElement} editingElement the carousel element.
+ */
+function updateSlideIndex(editingElement) {
+    editingElement.querySelectorAll(".carousel-slide").forEach((carouselDiv, index) => {
+        carouselDiv.dataset.index = index;
+    });
+}
+
+patch(MovePlugin.prototype, {
+    onMoveClick(direction) {
+        super.onMoveClick(direction);
+        const parentEl = this.overlayTarget.parentNode;
+        updateSlideIndex(parentEl);
+    },
+});
 
 registry.category("website-plugins").add(CarouselOptionPlugin.id, CarouselOptionPlugin);
