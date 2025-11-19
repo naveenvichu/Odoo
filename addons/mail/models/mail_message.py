@@ -205,6 +205,11 @@ class MailMessage(models.Model):
     mail_ids = fields.One2many('mail.mail', 'mail_message_id', string='Mails', groups="base.group_system")
     ended_poll_ids = fields.One2many('mail.poll', 'end_message_id')
     started_poll_ids = fields.One2many('mail.poll', 'start_message_id')
+    audit_log_preview = fields.Text(
+        string="Description",
+        compute="_compute_audit_log_preview",
+        search="_search_audit_log_preview",
+    )
 
     _model_res_id_idx = models.Index("(model, res_id)")
     _model_res_id_id_idx = models.Index("(model, res_id, id)")
@@ -307,11 +312,44 @@ class MailMessage(models.Model):
         for message in self:
             message.starred = message in starred
 
+    @api.depends('tracking_value_ids')
+    def _compute_audit_log_preview(self):
+        for message in self:
+            if message.message_type != 'notification':
+                message.audit_log_preview = ''
+                continue
+            title = message.subject or message.preview
+            tracking_value_ids = message.sudo().tracking_value_ids._filter_has_field_access(self.env)
+            if not title and message.subtype_id and not message.subtype_id.internal:
+                title = message.subtype_id.display_name
+            audit_log_preview = title + '\n' if title else ''
+            audit_log_preview += "\n".join(
+                "%(old_value)s ⇨ %(new_value)s (%(field)s)" % {
+                    'old_value': self._get_falsy_value(fmt_vals, 'oldValue'),
+                    'new_value': self._get_falsy_value(fmt_vals, 'newValue'),
+                    'field': fmt_vals['fieldInfo']['changedField'],
+                }
+                for fmt_vals in tracking_value_ids._tracking_value_format()
+            )
+            message.audit_log_preview = audit_log_preview
+
     @api.model
     def _search_starred(self, operator, operand):
         if operator != 'in':
             return NotImplemented
         return [('starred_partner_ids', 'in', self.env.user.partner_id.ids)]
+
+    @api.model
+    def _search_audit_log_preview(self, operator, value):
+        if operator not in ['=', 'like', '=like', 'ilike'] or not isinstance(value, str):
+            return NotImplemented
+
+        return Domain('message_type', '=', 'notification') & Domain.OR([
+            [('tracking_value_ids.old_value_char', operator, value)],
+            [('tracking_value_ids.new_value_char', operator, value)],
+            [('tracking_value_ids.old_value_text', operator, value)],
+            [('tracking_value_ids.new_value_text', operator, value)],
+        ])
 
     # ------------------------------------------------------
     # CRUD / ORM
@@ -1036,6 +1074,38 @@ class MailMessage(models.Model):
             else [("DELETE", {"message": self.id, "content": content})]
         )
         store.add(self, {"reactions": reaction_group})
+
+    @api.model
+    def _get_falsy_value(self, vals, key):
+        """
+        Return a safe fallback value when a tracked field value is falsy.
+
+        This helper is used when preparing audit log values. Some fields may
+        produce falsy values (None, empty string, False), and those need to be
+        displayed in a meaningful way.
+
+        Args:
+            vals (dict): A dictionary containing formatted tracking data from
+                        `_tracking_value_format()`, including 'oldValue' /
+                        'newValue' and 'fieldInfo'.
+            key (str): The key to extract from vals (e.g., 'oldValue', 'newValue').
+
+        Returns:
+            value: The original value if truthy, otherwise an appropriate fallback
+                based on the field's type.
+        """
+        value = vals.get(key)
+
+        if not value:
+            field_type = vals.get("fieldInfo", {}).get("fieldType")
+            if field_type == "integer":
+                value = 0
+            elif field_type in {"monetary", "float"}:
+                value = 0.0
+            else:
+                value = "None"
+
+        return value
 
     # ------------------------------------------------------
     # STORE / NOTIFICATIONS
