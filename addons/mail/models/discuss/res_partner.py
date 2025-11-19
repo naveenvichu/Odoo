@@ -140,7 +140,7 @@ class ResPartner(models.Model):
             .add(members, member_fields)
             .add(partners, extra_fields=partners._get_store_mention_fields())
         )
-        store.add(channel, "group_public_id")
+        store.add(channel, Store.One("group_public_id", []))
         if allowed_group:
             for p in partners:
                 store.add(p, {"group_ids": [("ADD", (allowed_group & p.user_ids.all_group_ids).ids)]})
